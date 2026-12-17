@@ -282,7 +282,7 @@
       </div>
       <div class="drop-zone" id="dropZone" onclick="document.getElementById('excelInput').click()">
         <strong>클릭하거나 반별 엑셀 파일(.xlsx, .xls)을 여기로 끌어오세요</strong>
-        <span>v3 양식의 전화번호·학습수준·특수(완전/부분통합)·생활지도·특이사항(질환/병명)·전출예정 및 쌍둥이 예시 자동 제외까지 모두 연동됩니다.</span>
+        <span>v3 양식의 보호자 번호·학습수준·특수(완전/부분통합)·생활지도·특이사항(질환/병명)·전출예정 및 쌍둥이 예시 자동 제외까지 모두 연동됩니다.</span>
         <input type="file" id="excelInput" accept=".xlsx,.xls" multiple class="hidden" />
       </div>
       <div class="toolbar">
@@ -314,14 +314,14 @@
               <th style="width:54px;">번호</th>
               <th style="width:94px;">이름</th>
               <th style="width:64px;">성별</th>
-              <th style="width:128px;">전화번호</th>
-              <th style="width:72px;">순위/점수</th>
+              <th style="width:96px;">학급내 순위(남/여1~)</th>
               <th style="width:105px;">학습 수준</th>
               <th style="width:96px;">특수교육</th>
               <th style="width:165px;">생활지도</th>
               <th style="width:190px;">특이사항 (질환·병명)</th>
               <th style="width:68px;">전출예정</th>
               <th style="width:88px;">배정 결과</th>
+              <th style="width:128px;">보호자 번호</th>
               <th style="width:46px;">삭제</th>
             </tr>
           </thead>
@@ -430,11 +430,11 @@
               <th style="width:60px;">번호</th>
               <th style="width:100px;">이름</th>
               <th style="width:60px;">성별</th>
-              <th style="width:120px;">전화번호</th>
               <th style="width:95px;">특수교육</th>
               <th style="width:72px;">전출예정</th>
               <th>생활지도 내용</th>
               <th>특이사항 (질환·병명·복약 등)</th>
+              <th style="width:124px;">보호자 번호</th>
             </tr>
           </thead>
           <tbody id="specialTableBody"></tbody>
@@ -466,12 +466,12 @@
               <th style="width:64px;">기존 번호</th>
               <th style="width:105px;">이름</th>
               <th style="width:60px;">성별</th>
-              <th style="width:124px;">전화번호</th>
               <th style="width:90px;">학습 수준</th>
               <th style="width:95px;">특수교육</th>
               <th style="width:72px;">전출예정</th>
               <th>생활지도</th>
               <th>특이사항 (질환·병명)</th>
+              <th style="width:124px;">보호자 번호</th>
             </tr>
           </thead>
           <tbody id="classDetailBody"></tbody>
@@ -498,7 +498,6 @@
     { id: 'levelGender', name: '학업성취도 수준별 남녀 고르게', desc: '수준(상·중·하·기초)마다 남·여가 반마다 고르게', on: true, weight: 2 },
     { id: 'basicLow', name: '기초학력부진 학생 고르게', desc: '기초학력부진 학생을 반마다 고르게', on: true, weight: 3 },
     { id: 'behavior', name: '생활지도 학생 고르게', desc: '생활지도 학생을 반마다 고르게, 상한 넘지 않게', on: true, weight: 3 },
-    { id: 'model', name: '모범 학생 고르게', desc: '생활태도 모범 학생을 반마다 고르게', on: true, weight: 1 },
     { id: 'special', name: '배려·특수 학생 고르게', desc: '완전통합·부분통합 특수학생 및 배려대상을 고르게', on: true, weight: 2 },
     { id: 'originMix', name: '이전 반 학생 고루 섞기', desc: '새 반마다 이전 반 출신이 고르게', on: true, weight: 3 },
     { id: 'originGender', name: '출신 반별 남녀 고르게', desc: '새 반마다 이전 반 출신 남·여가 각각 고르게', on: true, weight: 2 },
@@ -707,7 +706,7 @@
       ['민주쌤의 반편성 도구 | 학급별 기초 명단 수합 양식 (v3)'],
       ['※ 전학 가서 없는 학생은 해당 번호의 행을 비우고 작성해 주세요. | ※ 학습 수준(상/중/하)은 남녀 비율에 맞춰 동일하게 입력해 주세요. (예: 남자 13명 → 상 5명, 중 4명, 하 4명)'],
       ['※ [특이사항]은 꼭 알아야 하는 질환·병명(예: 왼쪽 다리 마비, 아토피 심각, 심장 수술 이력 있음, ADHD 약 복용 등)만 적고, 생활지도 내용은 [생활지도] 칸에 따로 적어 주세요.'],
-      ['현재 반', '번호', '이름', '성별', '전화번호(보호자/학생)', '학급내순위(또는 점수)', '학습 수준(상/중/하/기초)', '특수교육 대상(완전/부분통합)', '생활지도(지도요인/모범 등)', '특이사항(질환·병명·복약 등)', '전출예정'],
+      ['현재 반', '번호', '이름', '성별', '보호자 번호', '학급내순위(또는 점수)', '학습 수준(상/중/하/기초)', '특수교육 대상(완전/부분통합)', '생활지도(지도요인/모범 등)', '특이사항(질환·병명·복약 등)', '전출예정'],
       [1, 1, '김민준', '남', '010-1234-5678', 1, '상', '', '모범', '', ''],
       [1, 2, '이서연', '여', '010-2345-6789', 2, '중', '', '학부모예민, 주의산만', '아토피 심각, 심장 수술 이력 있음', 'O'],
       [1, 3, '박지호', '남', '010-3456-7890', 3, '하', '부분통합', '생활지도', '왼쪽 다리 마비, ADHD 약 복용', '']
@@ -724,7 +723,7 @@
     ]);
     ws2['!cols'] = [{ wch: 22 }, { wch: 18 }, { wch: 22 }, { wch: 34 }];
     XLSX.utils.book_append_sheet(wb, ws2, '분리조건_입력');
-    XLSX.writeFile(wb, '민주쌤의_반편성_수합양식_v3.xlsx');
+    XLSX.writeFile(wb, '민주쌤의_반편성_수합양식_v7.xlsx');
   }
 
   /* Distribution Engine */
@@ -745,8 +744,7 @@
     const wLevelHigh = getCrit('levelHigh');
     const wLevelLow = getCrit('levelLow');
     const wBasicLow = getCrit('basicLow');
-    const wModel = getCrit('model');
-    const specialCap = parseInt(document.getElementById('optSpecialCap').value, 10) || 99;
+      const specialCap = parseInt(document.getElementById('optSpecialCap').value, 10) || 99;
     const behaviorCapRaw = document.getElementById('optBehaviorCap').value.trim();
     const behaviorCap = behaviorCapRaw && behaviorCapRaw !== '자동' ? parseInt(behaviorCapRaw, 10) : 99;
     const genderMode = document.getElementById('optGenderMode').value;
@@ -782,7 +780,7 @@
         isHigh: level === '상',
         isLow: level === '하',
         isBasicLow: level.includes('기초') || behavior.includes('학습부진'),
-        isBehavior: behavior.includes('생활지도') || behavior.includes('주의산만') || behavior.includes('학부모예민'),
+        isBehavior: behavior.includes('주의산만') || behavior.includes('과잉행동') || behavior.includes('교우관계') || behavior.includes('부모예민') || behavior.includes('정원외'),
         isModel: behavior.includes('모범'),
         isSpecial: isSpecialStudent(s),
         isTransfer: isTransferOut(s),
@@ -836,7 +834,6 @@
           if (wBasicLow > 0 && st.isBasicLow) cost += tc.basic * 10 * wBasicLow;
           if (wLevelHigh > 0 && st.isHigh) cost += tc.high * 4 * wLevelHigh;
           if (wLevelLow > 0 && st.isLow) cost += tc.low * 4 * wLevelLow;
-          if (wModel > 0 && st.isModel) cost += tc.mod * 3 * wModel;
           if (wTransfer > 0 && st.isTransfer) cost += tc.trans * 25 * wTransfer;
           cost += tc.score * 0.5 + (isRerun ? Math.random() * 2.5 : 0);
 
@@ -910,7 +907,6 @@
             <option value="여" ${s.gender==='여'?'selected':''}>여</option>
           </select>
         </td>
-        <td><input value="${s.phone || ''}" placeholder="010-0000-0000" onchange="students[${idx}].phone=this.value.trim();saveToLocal();" /></td>
         <td><input value="${s.rank || ''}" onchange="students[${idx}].rank=this.value.trim();saveToLocal();" /></td>
         <td>
           <select onchange="students[${idx}].level=this.value;saveToLocal();">
@@ -922,7 +918,7 @@
             ${SPECIAL_TYPES.map(sp => `<option value="${sp}" ${s.special===sp?'selected':''}>${sp||'-'}</option>`).join('')}
           </select>
         </td>
-        <td><input class="left" value="${s.behavior || ''}" placeholder="생활지도, 모범" onchange="students[${idx}].behavior=this.value.trim();saveToLocal();" /></td>
+        <td><input class="left" value="${s.behavior || ''}" placeholder="주의산만, 과잉행동, 교우관계, 부모예민, 정원외" onchange="students[${idx}].behavior=this.value.trim();saveToLocal();" /></td>
         <td><input class="left" value="${s.info || ''}" placeholder="질환·병명·복약" onchange="students[${idx}].info=this.value.trim();saveToLocal();" /></td>
         <td>
           <select onchange="students[${idx}].transfer=this.value;saveToLocal();">
@@ -936,6 +932,7 @@
             ${CLS.map(c => `<option value="${c}" ${s.assigned===c?'selected':''}>${c}</option>`).join('')}
           </select>
         </td>
+        <td><input value="${s.phone || ''}" placeholder="010-0000-0000" onchange="students[${idx}].phone=this.value.trim();saveToLocal();" /></td>
         <td><button class="btn btn-sm" onclick="deleteStudentRow(${idx})">✕</button></td>
       </tr>
     `).join('');
@@ -1069,11 +1066,11 @@
         <td><span class="badge badge-warn">${s.assigned || '미배정'}</span></td>
         <td>${s.curClass}</td><td>${s.num}</td><td><b>${s.name}</b></td>
         <td class="gender-${s.gender}">${s.gender}</td>
-        <td>${s.phone || '-'}</td>
         <td>${s.special ? `<span class="badge badge-special">${s.special}</span>` : '-'}</td>
         <td>${isTransferOut(s) ? '<span class="badge badge-pink">전출예정</span>' : '-'}</td>
         <td style="text-align:left;padding-left:8px;">${s.behavior || '-'}</td>
         <td style="text-align:left;padding-left:8px;">${s.info || '-'}</td>
+        <td>${s.phone || '-'}</td>
       </tr>
     `).join('');
   }
@@ -1112,12 +1109,12 @@
       <tr>
         <td><b>${idx + 1}</b></td><td>${s.curClass}</td><td>${s.num}</td><td><b>${s.name}</b></td>
         <td class="gender-${s.gender}">${s.gender}</td>
-        <td>${s.phone || '-'}</td>
         <td>${s.level || '-'}</td>
         <td>${s.special ? `<span class="badge badge-special">${s.special}</span>` : '-'}</td>
         <td>${isTransferOut(s) ? '<span class="badge badge-pink">전출예정</span>' : '-'}</td>
         <td style="text-align:left;padding-left:8px;">${s.behavior || ''}</td>
         <td style="text-align:left;padding-left:8px;">${s.info || ''}</td>
+        <td>${s.phone || '-'}</td>
       </tr>
     `).join('');
   }
@@ -1134,14 +1131,14 @@
     const putBottom = document.getElementById('transferAtBottom').checked;
     const wb = XLSX.utils.book_new();
 
-    const mainData = [['현재 반', '번호', '이름', '성별', '전화번호', '순위/점수', '학습 수준', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정', '배정 결과']];
+    const mainData = [['현재 반', '번호', '이름', '성별', '보호자 번호', '순위/점수', '학습 수준', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정', '배정 결과']];
     students.forEach(s => mainData.push([s.curClass, s.num, s.name, s.gender, s.phone, s.rank, s.level, s.special, s.behavior, s.info, isTransferOut(s) ? 'O' : '', s.assigned]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mainData), '전체배정결과');
 
     CLS.forEach(cn => {
       let list = students.filter(s => s.assigned === cn).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
       if (putBottom) list = list.filter(s => !isTransferOut(s)).concat(list.filter(isTransferOut));
-      const rows = [['배정 번호', '현재 반', '기존 번호', '이름', '성별', '전화번호', '학습 수준', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정']];
+      const rows = [['배정 번호', '현재 반', '기존 번호', '이름', '성별', '보호자 번호', '학습 수준', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정']];
       list.forEach((s, i) => rows.push([i + 1, s.curClass, s.num, s.name, s.gender, s.phone, s.level, s.special, s.behavior, s.info, isTransferOut(s) ? '전출예정' : '']));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), cn);
     });
