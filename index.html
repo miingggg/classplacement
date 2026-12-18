@@ -363,6 +363,18 @@
       border: 1px solid #bae6fd;
       vertical-align: middle;
     }
+    .verify-card {
+      background: #fdfbf7;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .verify-title { font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+    .verify-ok { color: #166534; background: #dcfce7; border: 1px solid #bbf7d0; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; }
+    .verify-warn { color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; }
+    .verify-list { margin: 8px 0 0 0; padding-left: 18px; font-size: 12.5px; color: #2d3748; line-height: 1.6; }
+    .guidance-mix { font-size: 11px; color: #475569; max-width: 190px; white-space: normal; text-align: left; line-height: 1.35; }
   </style>
 </head>
 <body>
@@ -372,7 +384,7 @@
     <div class="brand">
       <div class="brand-row">
         <h1>민주쌤의 반편성 도구</h1>
-        <span class="date-badge">최종 수정일: 2026-12-17</span>
+        <span class="date-badge">최종 수정일: 2026-12-18</span>
       </div>
       <div class="grade-summary-line" id="gradeHeaderSummary">
         <span class="highlight">2027학년도</span> · 현재 <span class="highlight">4학년</span> → 진급 <span class="highlight">5학년</span> (현재 13반 → 진급 15반)
@@ -570,6 +582,11 @@
 
     <div class="stat-grid" id="overallStats"></div>
 
+        <div class="verify-card" id="verificationPanel">
+      <div class="verify-title">🔎 반편성 검증 · 동명이인 / 유사발음 확인</div>
+      <div id="verificationBody">반편성을 실행하면 진급반 내 동명이인 및 발음 유사 학생 검증 결과가 표시됩니다.</div>
+    </div>
+
     <div class="card">
       <div class="card-title"><span id="dashboardTitleText">📊 진급 반별 종합 현황판</span></div>
       <div class="table-wrap"><table id="dashboardTable"></table></div>
@@ -682,6 +699,166 @@
   let selectedStudentIdx = null;
   let sortOrderMode = 'manual'; // 'manual' or 'alpha'
   let runCount = 0;
+
+
+  // ---- 한글 자모 분해 및 유사 발음 판별 ----
+  const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+  const JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+  function decomposeHangul(str) {
+    let out = '';
+    for (const ch of String(str || '').trim()) {
+      const code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        const idx = code - 0xAC00;
+        const c = Math.floor(idx / (21 * 28));
+        const j = Math.floor((idx % (21 * 28)) / 28);
+        const t = idx % 28;
+        out += CHO[c] + JUNG[j] + (t ? JONG[t] : '');
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function getGivenName(fullName) {
+    const n = String(fullName || '').trim();
+    return n.length >= 2 ? n.slice(1) : n;
+  }
+
+  function isSameOrSimilarName(nameA, nameB) {
+    const a = String(nameA || '').trim();
+    const b = String(nameB || '').trim();
+    if (!a || !b) return { sameFull: false, sameGiven: false, similar: false };
+    const sameFull = a === b;
+    const givenA = getGivenName(a);
+    const givenB = getGivenName(b);
+    const sameGiven = givenA.length >= 2 && givenA === givenB;
+    const jA = decomposeHangul(givenA);
+    const jB = decomposeHangul(givenB);
+    let similar = sameGiven;
+    if (!similar && jA.length >= 2 && jB.length >= 2) {
+      const minLen = Math.min(jA.length, jB.length);
+      let match = 0;
+      for (let i = 0; i < minLen; i++) if (jA[i] === jB[i]) match++;
+      if (match / Math.max(jA.length, jB.length) >= 0.72) similar = true;
+    }
+    return { sameFull, sameGiven, similar };
+  }
+
+  function parseGuidanceList(behaviorStr) {
+    return String(behaviorStr || '').split(',').map(k => k.trim()).filter(Boolean);
+  }
+
+  function getGuidanceMixSummary(list) {
+    const counts = {};
+    list.forEach(s => {
+      parseGuidanceList(s.behavior).forEach(tag => {
+        counts[tag] = (counts[tag] || 0) + 1;
+      });
+    });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    if (entries.length === 0) return '-';
+    return entries.map(([k, v]) => `${k} ${v}`).join(', ');
+  }
+
+  function buildRuleMaps() {
+    const avoidMap = {};   // uniqueKey -> Set(targetUniqueKey)
+    const togetherMap = {}; // uniqueKey -> Set(targetUniqueKey)
+    const addPair = (map, a, b) => {
+      if (!a || !b) return;
+      if (!map[a]) map[a] = new Set();
+      map[a].add(b);
+    };
+    rules.forEach(row => {
+      const s1 = String(row.s1 || '').trim();
+      const type = String(row.factor || '').trim();
+      const s2 = String(row.s2 || '').trim();
+      if (!s1 || !type || !s2) return;
+      if (type === '학폭' || type === '일반분리' || type === '쌍둥이-다른반') {
+        addPair(avoidMap, s1, s2);
+        addPair(avoidMap, s2, s1);
+      } else if (type === '쌍둥이-같은반' || type === '함께') {
+        addPair(togetherMap, s1, s2);
+        addPair(togetherMap, s2, s1);
+      }
+    });
+    return { avoidMap, togetherMap };
+  }
+
+  function checkSwapRuleConflicts(idxA, idxB, clsA, clsB) {
+    const stA = students[idxA];
+    const stB = students[idxB];
+    if (!stA || !stB) return [];
+    const keyA = `${String(stA.name || '').trim()}(${String(stA.curClass || '').trim().replace(/반$/, '')})`;
+    const keyB = `${String(stB.name || '').trim()}(${String(stB.curClass || '').trim().replace(/반$/, '')})`;
+    const { avoidMap, togetherMap } = buildRuleMaps();
+    const warnings = [];
+
+    // 1) 분리 대상이 새 반에서 만나는지 검사
+    const matesInB = students.filter((s, i) => i !== idxA && i !== idxB && s.assigned === clsB);
+    const matesInA = students.filter((s, i) => i !== idxA && i !== idxB && s.assigned === clsA);
+
+    (avoidMap[keyA] || new Set()).forEach(tgt => {
+      if (matesInB.some(m => `${String(m.name || '').trim()}(${String(m.curClass || '').trim().replace(/반$/, '')})` === tgt)) {
+        warnings.push(`분리 조건 충돌: ${stA.name} 학생이 ${clsB}반으로 가면서 분리 대상(${tgt})과 같은 반이 됩니다.`);
+      }
+    });
+    (avoidMap[keyB] || new Set()).forEach(tgt => {
+      if (matesInA.some(m => `${String(m.name || '').trim()}(${String(m.curClass || '').trim().replace(/반$/, '')})` === tgt)) {
+        warnings.push(`분리 조건 충돌: ${stB.name} 학생이 ${clsA}반으로 가면서 분리 대상(${tgt})과 같은 반이 됩니다.`);
+      }
+    });
+
+    // 2) 함께 해야 하는 대상과 떨어지는지 검사
+    (togetherMap[keyA] || new Set()).forEach(tgt => {
+      const mate = students.find(s => `${String(s.name || '').trim()}(${String(s.curClass || '').trim().replace(/반$/, '')})` === tgt);
+      if (mate && mate.assigned && mate.assigned !== clsB) {
+        warnings.push(`함께 조건 충돌: ${stA.name} 학생이 ${clsB}반으로 가면서 함께 배정 대상(${tgt}, 현재 ${mate.assigned}반)과 떨어집니다.`);
+      }
+    });
+    (togetherMap[keyB] || new Set()).forEach(tgt => {
+      const mate = students.find(s => `${String(s.name || '').trim()}(${String(s.curClass || '').trim().replace(/반$/, '')})` === tgt);
+      if (mate && mate.assigned && mate.assigned !== clsA) {
+        warnings.push(`함께 조건 충돌: ${stB.name} 학생이 ${clsA}반으로 가면서 함께 배정 대상(${tgt}, 현재 ${mate.assigned}반)과 떨어집니다.`);
+      }
+    });
+
+    return warnings;
+  }
+
+  function renderVerificationPanel() {
+    const body = document.getElementById('verificationBody');
+    if (!body) return;
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    const issues = [];
+
+    CLS.forEach(cn => {
+      const list = students.filter(s => s.assigned === cn);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const cmp = isSameOrSimilarName(list[i].name, list[j].name);
+          if (cmp.sameFull) {
+            issues.push(`<b>${cn}반</b>: 동명이인(성·이름 동일) — <b>${list[i].name}</b>(${list[i].curClass}반 ${list[i].num}번), <b>${list[j].name}</b>(${list[j].curClass}반 ${list[j].num}번)`);
+          } else if (cmp.sameGiven || cmp.similar) {
+            issues.push(`<b>${cn}반</b>: 이름/발음 유사 — <b>${list[i].name}</b>(${list[i].curClass}반) ↔ <b>${list[j].name}</b>(${list[j].curClass}반)`);
+          }
+        }
+      }
+    });
+
+    if (students.length === 0) {
+      body.innerHTML = '반편성을 실행하면 진급반 내 동명이인 및 발음 유사 학생 검증 결과가 표시됩니다.';
+      return;
+    }
+    if (issues.length === 0) {
+      body.innerHTML = `<div class="verify-ok">✅ 검증 완료: 진급반 내 동명이인(성·이름 동일/이름 동일) 및 발음 유사 학생이 발견되지 않았습니다.</div>`;
+    } else {
+      body.innerHTML = `<div class="verify-warn">⚠️ 검증 알림: 진급반 내 동명이인 또는 발음 유사 조합 ${issues.length}건이 발견되었습니다.</div><ul class="verify-list">${issues.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    }
+  }
 
   function getClassLabels(count) {
     return Array.from({ length: count }, (_, i) => i < BASE_CLS.length ? BASE_CLS[i] : `${i + 1}반`);
@@ -1130,6 +1307,29 @@
           if (wLevelLow > 0 && st.isLow) cost += tc.low * 5 * wLevelLow;
           if (wTransfer > 0 && st.isTransfer) cost += tc.trans * 35 * wTransfer;
 
+          // 생활지도 요인 다양성 분산: 같은 반에 동일 생활지도 요인(예: 주의산만)이 몰리지 않도록 패널티
+          const stTags = parseGuidanceList(st.behavior);
+          if (stTags.length > 0) {
+            let sameTagPenalty = 0;
+            const matesInCls = students.filter((s, i) => assignedMap[i] === tc.className);
+            stTags.forEach(tag => {
+              const cnt = matesInCls.filter(m => parseGuidanceList(m.behavior).includes(tag)).length;
+              sameTagPenalty += cnt * cnt * 28 + cnt * 40;
+            });
+            cost += sameTagPenalty;
+          }
+
+          // 동명이인(성·이름 동일 / 이름 동일) 및 발음 유사 학생 분리 비용
+          if (wRules > 0) {
+            const matesInCls = students.filter((s, i) => assignedMap[i] === tc.className);
+            matesInCls.forEach(m => {
+              const cmp = isSameOrSimilarName(st.name, m.name);
+              if (cmp.sameFull) cost += 2500;
+              else if (cmp.sameGiven) cost += 1200;
+              else if (cmp.similar) cost += 550;
+            });
+          }
+
           // Strong quadratic-style penalty on existing 관리 점수 (tc.score) so classes stay tightly clustered around the mean
           const addedManage = (st.special === '완전통합' || st.special === '부분통합' ? 1 : 0) + st.negCount;
           if (addedManage > 0) {
@@ -1413,7 +1613,7 @@
     `;
 
     let dHtml = `<thead><tr>
-      <th>학급명</th><th>총 인원</th><th>남</th><th>여</th><th>특수(완전/부분)</th><th>생활지도</th><th>질환·특이사항</th><th>전출예정</th><th>관리 점수</th>
+      <th>학급명</th><th>총 인원</th><th>남</th><th>여</th><th>특수(완전/부분)</th><th>생활지도</th><th>생활지도 구성</th><th>질환·특이사항</th><th>전출예정</th><th>관리 점수</th>
     </tr></thead><tbody>`;
     let sTot=0, sB=0, sG=0, sSp=0, sBeh=0, sInf=0, sTr=0, sSc=0;
     CLS.forEach(cn => {
@@ -1429,14 +1629,16 @@
       const sc = sp + beh;
       sTot+=list.length; sB+=b; sG+=g; sSp+=sp; sBeh+=beh; sInf+=inf; sTr+=tr; sSc+=sc;
       const spTag = sp > 0 ? `<span class="special-cls-tag">특수</span>` : '';
+      const mixSummary = getGuidanceMixSummary(list);
       dHtml += `<tr>
         <td><b>${cn}반</b>${spTag}</td><td><b>${list.length}</b></td><td class="gender-남">${b}</td><td class="gender-여">${g}</td>
-        <td>${sp > 0 ? `${sp} (${spFull}/${spPart})` : '0'}</td><td>${beh}</td><td>${inf}</td><td>${tr}</td>
+        <td>${sp > 0 ? `${sp} (${spFull}/${spPart})` : '0'}</td><td>${beh}</td><td class="guidance-mix">${mixSummary}</td><td>${inf}</td><td>${tr}</td>
         <td><span class="badge badge-pink">${sc}</span></td>
       </tr>`;
     });
-    dHtml += `</tbody><tfoot><tr><td>계</td><td>${sTot}</td><td>${sB}</td><td>${sG}</td><td>${sSp}</td><td>${sBeh}</td><td>${sInf}</td><td>${sTr}</td><td>${sSc}</td></tr></tfoot>`;
+    dHtml += `</tbody><tfoot><tr><td>계</td><td>${sTot}</td><td>${sB}</td><td>${sG}</td><td>${sSp}</td><td>${sBeh}</td><td>-</td><td>${sInf}</td><td>${sTr}</td><td>${sSc}</td></tr></tfoot>`;
     document.getElementById('dashboardTable').innerHTML = dHtml;
+    renderVerificationPanel();
 
     let mHtml = `<thead><tr>
       <th rowspan="2">이전 반</th>
@@ -1551,12 +1753,18 @@
     if (firstSt.assigned && secondSt.assigned && firstSt.assigned !== secondSt.assigned) {
       const clsA = firstSt.assigned;
       const clsB = secondSt.assigned;
+      const conflicts = checkSwapRuleConflicts(selectedStudentIdx, realIdx, clsA, clsB);
       firstSt.assigned = clsB;
       secondSt.assigned = clsA;
       selectedStudentIdx = null;
       saveToLocal();
       renderAll();
-      showToast(`🔄 ${firstSt.name}(${clsA}반) ↔ ${secondSt.name}(${clsB}반) 서로 맞바꿨습니다!`);
+      if (conflicts.length > 0) {
+        alert('⚠️ 맞교환 조건 경고\n\n' + conflicts.join('\n'));
+        showToast(`⚠️ 맞교환 완료(조건 경고 ${conflicts.length}건)`);
+      } else {
+        showToast(`🔄 ${firstSt.name}(${clsA}반) ↔ ${secondSt.name}(${clsB}반) 서로 맞바꿨습니다!`);
+      }
       return;
     }
     selectedStudentIdx = realIdx;
@@ -1680,7 +1888,7 @@
     const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
     if (!CLS.includes(selectedClassName)) selectedClassName = CLS[0];
     document.getElementById('classPills').innerHTML = CLS.map(c =>
-      `<button class="pill ${c === selectedClassName ? 'active' : ''}" onclick="selectedClassName='${c}';selectedStudentIdx=null;renderClassDetail();">${c}</button>`
+      `<button class="pill ${c === selectedClassName ? 'active' : ''}" onclick="selectedClassName='${c}';renderClassDetail();">${c}</button>`
     ).join('');
 
     renderSelectedStudentPanel();
