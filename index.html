@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>민주쌤의 반편성 도구</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f4f5f7;
+      --bg-cream: #fdfbf7;
+      --bg-ivory: #fffdf9;
+      --surface: #ffffff;
+      --border: #d8dee6;
+      --text-main: #2d3748;
+      --text-sub: #64748b;
+      --accent: #d9778b;
+      --accent-hover: #c45e74;
+      --accent-soft: #fdf2f4;
+      --slate: #475569;
+      --boy: #2f5597;
+      --girl: #c0392b;
+      --warn-bg: #fce4e8;
+      --warn-txt: #b91c1c;
+      --danger-soft: #fff1f2;
+      --danger-border: #fecdd3;
+      --danger-txt: #be123c;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Nanum Gothic', sans-serif;
+      background: linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-page) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--bg-ivory);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 3px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .date-badge {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border: 1px solid #f5cfd7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .grade-summary-line {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+    .grade-summary-line span.highlight {
+      color: var(--accent-hover);
+      font-weight: 800;
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 800; color: var(--text-main); letter-spacing: -0.3px; }
+    .config-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+    .config-item {
+      display: flex; align-items: center; gap: 5px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 5px 9px; border-radius: 8px;
+    }
+    .config-item input, .config-item select {
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 6px; text-align: center; font-weight: 700; background: var(--bg-cream);
+      color: var(--text-main);
+    }
+    .config-item input.num-sm { width: 48px; }
+    .config-item input.year-sm { width: 64px; }
+
+    .container { max-width: 1520px; margin: 20px auto; padding: 0 20px 50px; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--bg-ivory); border: 1px solid var(--border); color: var(--text-sub);
+      padding: 9px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn:hover { background: var(--surface); color: var(--text-main); }
+    .tab-btn.active {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+      box-shadow: 0 2px 6px rgba(217, 119, 139, 0.25);
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-cream { background: var(--bg-cream); }
+    .card-title {
+      margin: 0 0 10px 0; font-size: 16px; font-weight: 800; color: var(--text-main);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--slate); color: #fff; font-size: 13px; font-weight: 800; margin-right: 6px;
+    }
+    .desc { margin: 0 0 14px 0; font-size: 12.5px; color: var(--text-sub); line-height: 1.5; }
+
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-main);
+      padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--bg-page); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-slate { background: var(--slate); border-color: var(--slate); color: #fff; }
+    .btn-slate:hover { background: #334155; }
+    .btn-rerun { background: #fff5f7; border-color: var(--accent); color: var(--accent-hover); }
+    .btn-rerun:hover { background: #fce8ec; }
+    .btn-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-txt); }
+    .btn-danger:hover { background: #ffe4e6; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+
+    .drop-zone {
+      border: 2px dashed #e2b8c1; background: var(--accent-soft); border-radius: 12px;
+      padding: 24px 16px; text-align: center; cursor: pointer; transition: 0.2s; margin-bottom: 12px;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: #fae8ec; }
+    .drop-zone strong { display: block; font-size: 14.5px; color: #9d4558; margin-bottom: 5px; }
+    .drop-zone span { font-size: 12.5px; color: var(--text-sub); }
+
+    .criteria-top { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; align-items: flex-end; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-sub); font-weight: 700; }
+    .field-group select, .field-group input {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; color: var(--text-main); background: var(--surface); min-width: 140px;
+    }
+    .criteria-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px;
+    }
+    .crit-card {
+      border: 1px solid var(--border); background: var(--bg-ivory); border-radius: 10px;
+      padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .crit-left { display: flex; align-items: flex-start; gap: 8px; flex: 1; }
+    .crit-left input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--slate); margin-top: 2px; cursor: pointer;
+    }
+    .crit-name { font-size: 13px; font-weight: 800; color: var(--text-main); margin-bottom: 2px; }
+    .crit-desc { font-size: 11.5px; color: var(--text-sub); line-height: 1.35; }
+    .crit-weight {
+      padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 12px; font-weight: 700; background: #fff; color: var(--text-main);
+    }
+
+    .export-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      background: var(--bg-cream); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px;
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: center; }
+    th {
+      background: #f1f5f9; color: var(--text-main); font-weight: 700;
+      padding: 8px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    td {
+      padding: 6px 5px; border-bottom: 1px solid #edf2f7; border-right: 1px solid #f1f5f9;
+      vertical-align: middle; white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: #fafbfc; }
+    tbody tr:hover { background: #fdf6f7; }
+    tfoot td { background: #f1f5f9; font-weight: 800; border-top: 2px solid var(--border); }
+    td input, td select {
+      width: 100%; min-width: 50px; border: 1px solid #e2e8f0; border-radius: 6px;
+      padding: 4px 6px; font-size: 12px; text-align: center; background: #fff;
+    }
+    td input.left { text-align: left; }
+    .gender-남 { color: var(--boy); font-weight: 700; }
+    .gender-여 { color: var(--girl); font-weight: 700; }
+    .cell-warn { background: var(--warn-bg) !important; color: var(--warn-txt) !important; font-weight: 800; }
+
+    .cls-c0 { background: #e1effa !important; }
+    .cls-c1 { background: #f5ebe0 !important; }
+    .cls-c2 { background: #e3f2eb !important; }
+    .cls-c3 { background: #ece8f5 !important; }
+    .cls-c4 { background: #f8f1dc !important; }
+    .cls-c5 { background: #f7e4ea !important; }
+    .cls-c6 { background: #e2f1f1 !important; }
+    .cls-c7 { background: #eef1e1 !important; }
+
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      font-size: 11px; font-weight: 700; background: #f1f5f9; color: var(--slate);
+    }
+    .badge-pink { background: var(--accent-soft); color: var(--accent-hover); }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-special { background: #e0f2fe; color: #0369a1; }
+
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--bg-cream); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; text-align: center;
+    }
+    .stat-box .label { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; }
+    .stat-box .val { font-size: 19px; font-weight: 800; color: var(--text-main); }
+
+    .class-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill {
+      padding: 6px 12px; border: 1px solid var(--border); background: var(--bg-ivory);
+      border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: var(--slate); border-color: var(--slate); color: #fff; }
+
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: #1e293b; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18); opacity: 0; pointer-events: none; transition: 0.25s; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+    .scroll-top-btn {
+      position: fixed;
+      right: 24px;
+      bottom: 74px;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--surface);
+      color: var(--accent-hover);
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s, background 0.15s;
+      z-index: 40;
+    }
+    .scroll-top-btn.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .scroll-top-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .selected-student-card {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.08);
+    }
+    .sel-header {
+      font-size: 14px;
+      font-weight: 800;
+      color: #2d3748;
+      margin-bottom: 10px;
+    }
+    .sel-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 6px 14px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #fde68a;
+    }
+    .sel-meta-key { color: #64748b; font-weight: 700; margin-right: 6px; }
+    .sel-meta-val { color: #1e293b; font-weight: 700; }
+    .sel-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-move-cls {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-move-cls:hover { background: #fdf2f4; border-color: var(--accent); color: var(--accent-hover); }
+    .btn-pin-cls {
+      background: #f1f5f9;
+      border: 1px solid #94a3b8;
+      color: #0f172a;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-pin-cls.pinned { background: var(--slate); border-color: var(--slate); color: #fff; }
+    .btn-cancel-sel {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #64748b;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cancel-sel:hover { background: #f8fafc; color: #1e293b; }
+    tr.student-row { cursor: pointer; }
+    tr.student-row.selected-row { background: #fef3c7 !important; }
+    .pin-badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .special-cls-tag {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      vertical-align: middle;
+    }
+    .verify-card {
+      background: #fdfbf7;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .verify-title { font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+    .verify-ok { color: #166534; background: #dcfce7; border: 1px solid #bbf7d0; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; }
+    .verify-warn { color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; }
+    .verify-list { margin: 8px 0 0 0; padding-left: 18px; font-size: 12.5px; color: #2d3748; line-height: 1.6; }
+    .guidance-mix { font-size: 11px; color: #475569; max-width: 190px; white-space: normal; text-align: left; line-height: 1.35; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-row">
+        <h1>민주쌤의 반편성 도구</h1>
+        <span class="date-badge">최종 수정일: 2026-12-21</span>
+      </div>
+      <div class="grade-summary-line" id="gradeHeaderSummary">
+        <span class="highlight">2027학년도</span> · 현재 <span class="highlight">4학년</span> → 진급 <span class="highlight">5학년</span> (현재 13반 → 진급 15반)
+      </div>
+    </div>
+    <div class="config-bar">
+      <div class="config-item">
+        <span>학년도</span>
+        <input type="number" class="year-sm" id="schoolYear" min="2020" max="2040" value="2027" />
+      </div>
+      <div class="config-item">
+        <span>현재 학년</span>
+        <select id="currentGrade" onchange="syncNextGradeFromCurrent()">
+          <option value="1">1학년</option>
+          <option value="2">2학년</option>
+          <option value="3">3학년</option>
+          <option value="4" selected>4학년</option>
+          <option value="5">5학년</option>
+          <option value="6">6학년</option>
+        </select>
+      </div>
+      <div class="config-item">
+        <span>진급 학년</span>
+        <select id="nextGrade">
+          <option value="2">2학년</option>
+          <option value="3">3학년</option>
+          <option value="4">4학년</option>
+          <option value="5" selected>5학년</option>
+          <option value="6">6학년</option>
+          <option value="중1">중1</option>
+        </select>
+      </div>
+      <div class="config-item">
+        <span>현재 반 수</span>
+        <input type="number" class="num-sm" id="currentClassCount" min="1" max="50" value="13" />
+      </div>
+      <div class="config-item">
+        <span>진급 반 수</span>
+        <input type="number" class="num-sm" id="nextClassCount" min="1" max="50" value="15" />
+      </div>
+      <button class="btn btn-primary" onclick="runDistributor(false)">✨ 반편성 실행</button>
+      <button class="btn btn-rerun hidden" id="rerunBtn" onclick="runDistributor(true)">🔄 다시 산출하기 (<span id="runCountLabel">1</span>차 완료)</button>
+      <button class="btn btn-slate" onclick="exportAllToExcel()">📥 결과 엑셀 추출</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="toolbar" style="justify-content:flex-end;margin-bottom:10px;">
+    <button class="btn btn-sm" onclick="backupDataJson()">💾 작업 백업(파일 저장)</button>
+    <button class="btn btn-sm" onclick="document.getElementById('restoreInput').click()">📂 작업 복원(불러오기)</button>
+    <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreDataJson(event)" />
+    <button class="btn btn-danger btn-sm" onclick="clearPersonalDataOnly()">🔒 개인정보 초기화</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="main" onclick="switchTab('main')">1. 명단 & 엑셀 업로드</button>
+    <button class="tab-btn" data-tab="rules" onclick="switchTab('rules')">2. 분리·함께 조건</button>
+    <button class="tab-btn" data-tab="criteria" onclick="switchTab('criteria')">3. 편성 기준</button>
+    <button class="tab-btn" data-tab="dashboard" onclick="switchTab('dashboard')">4. 반별 현황판</button>
+    <button class="tab-btn" data-tab="special" onclick="switchTab('special')">5. 특이사항 모아보기</button>
+    <button class="tab-btn" data-tab="classes" onclick="switchTab('classes')">6. 진급 학급별 명렬표</button>
+  </div>
+
+  <!-- TAB 1: 명단 & 엑셀 업로드 -->
+  <section id="tab-main" class="tab-panel">
+    <div class="card card-cream">
+      <div class="card-title">
+        <span><span class="step-badge">1</span>담임교사 수합 엑셀(.xlsx) 일괄 업로드</span>
+        <button class="btn btn-sm" onclick="downloadStyledTemplate()">📄 수합 양식(.xlsx) 다운로드</button>
+      </div>
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('excelInput').click()">
+        <strong>클릭하거나 반별 엑셀 파일(.xlsx, .xls)을 여기로 끌어오세요</strong>
+        <span>현재 학년·현재 반·번호·이름·성별·학급내 순위·학업성취도·특수교육·생활지도·특이사항·전출예정·보호자 번호가 자동 입력됩니다.</span>
+        <input type="file" id="excelInput" accept=".xlsx,.xls" multiple class="hidden" />
+      </div>
+      <div class="toolbar">
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;">
+          <input type="radio" name="uploadMode" value="append" checked /> 기존 명단 아래에 이어서 추가
+        </label>
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;">
+          <input type="radio" name="uploadMode" value="overwrite" /> 기존 명단 지우고 덮어쓰기
+        </label>
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;">
+          <input type="checkbox" id="skipSample" checked /> 양식 예시 행 자동 제외
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📋 전체 학생 명단 (총 <span id="totalStudentBadge">0</span>명)</span>
+        <div class="toolbar" style="margin:0;">
+          <button class="btn btn-sm" onclick="addStudentRow()">+ 학생 추가</button>
+          <button class="btn btn-danger btn-sm" onclick="clearPersonalDataOnly()">🔒 개인정보 초기화</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:74px;">현재 학년</th>
+              <th style="width:66px;">현재 반</th>
+              <th style="width:54px;">번호</th>
+              <th style="width:94px;">이름</th>
+              <th style="width:64px;">성별</th>
+              <th style="width:96px;">학급내 순위(남/여1~)</th>
+              <th style="width:118px;">학업성취도</th>
+              <th style="width:96px;">특수교육</th>
+              <th style="width:165px;">생활지도</th>
+              <th style="width:190px;">특이사항 (질환·병명)</th>
+              <th style="width:68px;">전출예정</th>
+              <th style="width:88px;">배정 결과</th>
+              <th style="width:128px;">보호자 번호</th>
+              <th style="width:46px;">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="mainTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 분리·함께 조건 -->
+  <section id="tab-rules" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-title">
+        <span><span class="step-badge">2</span>분리 및 함께(쌍둥이) 조건 설정 (총 <span id="totalRuleBadge">0</span>건)</span>
+        <button class="btn btn-sm" onclick="addRuleRow()">+ 조건 추가</button>
+      </div>
+      <p class="desc"><b>이름(현재반)</b> 형식으로 입력하세요. 예: <code>김하늘(1)</code> / <code>쌍둥이-같은반</code> / <code>김바다(2)</code> — 분리·다른반 조건은 양방향 자동 반영됩니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:200px;">기준 학생 이름(현재반)</th>
+              <th style="width:160px;">조건 유형(택1)</th>
+              <th style="width:200px;">대상 학생 이름(현재반)</th>
+              <th>행정 사유 (결과 미반영)</th>
+              <th style="width:60px;">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="rulesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 편성 기준 -->
+  <section id="tab-criteria" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-title"><span><span class="step-badge">3</span>편성 기준</span></div>
+      <p class="desc">쓰고 싶은 기준을 눌러 켜고 끕니다. 켠 기준은 중요도만큼 따져서 반 사이 차이가 가장 작은 안을 찾습니다.</p>
+      <div class="criteria-top">
+        <div class="field-group">
+          <label>배치 방식</label>
+          <select id="optMethod">
+            <option value="balanced" selected>종합 고려 배치 (권장)</option>
+            <option value="snake">성적 순위 지그재그 배치</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>성별 구분</label>
+          <select id="optGenderMode">
+            <option value="separate" selected>남녀 구분하여 배치</option>
+            <option value="mixed">남녀 통합 배치</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>한 반 생활지도 학생 상한</label>
+          <input type="text" id="optBehaviorCap" value="자동" placeholder="자동 또는 숫자" />
+        </div>
+        <div class="field-group">
+          <label>특수학생 있는 반 인원</label>
+          <input type="number" id="optSpecialCap" value="22" min="1" max="50" />
+        </div>
+      </div>
+      <div class="criteria-grid" id="criteriaGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 반별 현황판 -->
+  <section id="tab-dashboard" class="tab-panel hidden">
+    <div class="export-bar">
+      <b>📥 결과 엑셀 추출 옵션:</b>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" id="transferAtBottom" checked />
+        <b>전출예정 학생을 각 반 명렬표 맨 뒤로 배치하기</b>
+      </label>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-rerun btn-sm" onclick="runDistributor(true)">🔄 다시 산출하기</button>
+        <button class="btn btn-slate btn-sm" onclick="exportAllToExcel()">📥 결과 엑셀 다운로드</button>
+      </div>
+    </div>
+
+    <div class="stat-grid" id="overallStats"></div>
+
+        <div class="verify-card" id="verificationPanel">
+      <div class="verify-title">🔎 반편성 검증 · 동명이인 / 유사발음 확인</div>
+      <div id="verificationBody">반편성을 실행하면 진급반 내 동명이인 및 발음 유사 학생 검증 결과가 표시됩니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span id="dashboardTitleText">📊 진급 반별 종합 현황판</span></div>
+      <div class="table-wrap"><table id="dashboardTable"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🧩 출신 반별 남녀 인원</span></div>
+      <p class="desc" id="originWarnSummary">붉은 칸은 이전 반 출신 남녀가 고르게 나뉘었을 때의 범위(2명 이상 편중)를 벗어난 칸입니다.</p>
+      <div class="table-wrap"><table id="originMatrixTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: 특이사항 모아보기 -->
+  <section id="tab-special" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-title"><span>⚠️ 전교 생활지도 · 특이사항(질환/병명) · 특수교육 학생 모아보기</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px;">배정 학급</th>
+              <th style="width:70px;">현재 학년</th>
+              <th style="width:70px;">현재 반</th>
+              <th style="width:60px;">번호</th>
+              <th style="width:100px;">이름</th>
+              <th style="width:60px;">성별</th>
+              <th style="width:95px;">특수교육</th>
+              <th style="width:72px;">전출예정</th>
+              <th>생활지도 내용</th>
+              <th>특이사항 (질환·병명·복약 등)</th>
+              <th style="width:124px;">보호자 번호</th>
+            </tr>
+          </thead>
+          <tbody id="specialTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: 진급 학급별 명렬표 -->
+  <section id="tab-classes" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-title">
+        <span id="classDetailTitleText">🎓 진급 학급별 명렬표</span>
+        <div class="toolbar" style="margin:0;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="transferAtBottomTab" checked onchange="document.getElementById('transferAtBottom').checked=this.checked;renderClassDetail();" /> 전출예정생 맨 뒤
+          </label>
+          <button class="btn btn-sm" id="originSortBtn" onclick="toggleOriginSortMode()">🏫 원적반순 보기</button>
+          <button class="btn btn-primary btn-sm" onclick="sortAndRenumberCurrentClass()">🔤 가나다순 정렬 및 번호 부여</button>
+        </div>
+      </div>
+      <div class="class-pills" id="classPills"></div>
+      <div id="selectedStudentPanel" class="hidden"></div>
+      <div class="stat-grid" id="selectedClassStats"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:72px;">배정 번호</th>
+              <th style="width:70px;">현재 학년</th>
+              <th style="width:70px;">현재 반</th>
+              <th style="width:64px;">기존 번호</th>
+              <th style="width:105px;">이름</th>
+              <th style="width:60px;">성별</th>
+              <th style="width:90px;">학업성취도</th>
+              <th style="width:95px;">특수교육</th>
+              <th style="width:72px;">전출예정</th>
+              <th>생활지도</th>
+              <th>특이사항 (질환·병명)</th>
+              <th style="width:124px;">보호자 번호</th>
+            </tr>
+          </thead>
+          <tbody id="classDetailBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<button class="scroll-top-btn" id="scrollTopBtn" title="맨 위로 이동" aria-label="맨 위로 이동" onclick="scrollToTopSmooth()">▲</button>
+<div class="toast" id="toast"></div>
+
+<script>
+  const BASE_CLS = ['가','나','다','라','마','바','사','아','자','차','카','타','파','하','거','너','더','러','머','버','서'];
+  const RULE_TYPES = ['학폭', '일반분리', '쌍둥이-같은반', '쌍둥이-다른반', '함께'];
+  const LEVELS = ['', '기초학력부진', '상', '중', '하'];
+  const SPECIAL_TYPES = ['', '완전통합', '부분통합'];
+
+  const CRITERIA_DEF = [
+    { id: 'rules', name: '분리·함께 조건 지키기', desc: '명단의 그룹과 2번에서 넣은 조건', on: true, weight: 3 },
+    { id: 'gender', name: '남녀 수 맞추기', desc: '반마다 남학생·여학생 수를 같게', on: true, weight: 2 },
+    { id: 'levelAvg', name: '학습 수준 평균 맞추기', desc: '반마다 학습 수준(상3·중2·하1·기초0) 평균 비슷하게', on: true, weight: 2 },
+    { id: 'levelHigh', name: '학습 상 학생 고르게', desc: '학습 수준이 상인 학생을 반마다 고르게', on: true, weight: 2 },
+    { id: 'levelLow', name: '학습 하 학생 고르게', desc: '학습 수준이 하인 학생을 반마다 고르게', on: true, weight: 2 },
+    { id: 'levelGender', name: '학업성취도 수준별 남녀 고르게', desc: '수준(상·중·하·기초)마다 남·여가 반마다 고르게', on: true, weight: 2 },
+    { id: 'basicLow', name: '기초학력부진 학생 고르게', desc: '기초학력부진 학생을 반마다 고르게', on: true, weight: 3 },
+    { id: 'behavior', name: '생활지도 학생 고르게', desc: '생활지도 학생을 반마다 고르게, 상한 넘지 않게', on: true, weight: 3 },
+    { id: 'special', name: '배려·특수 학생 고르게', desc: '완전통합·부분통합 특수학생 및 배려대상을 고르게', on: true, weight: 2 },
+    { id: 'originMix', name: '이전 반 학생 고루 섞기', desc: '새 반마다 이전 반 출신이 고르게', on: true, weight: 3 },
+    { id: 'originGender', name: '출신 반별 남녀 고르게', desc: '새 반마다 이전 반 출신 남·여가 각각 고르게', on: true, weight: 2 },
+    { id: 'transfer', name: '전출예정 반별 1명 이하', desc: '전출예정 학생을 반마다 1명 이하로', on: true, weight: 3 }
+  ];
+
+  let criteriaState = JSON.parse(JSON.stringify(CRITERIA_DEF));
+  let students = [];
+  let rules = [];
+  let selectedClassName = '가';
+  let lockedClasses = {};
+  let pinnedStudents = {}; // key -> true
+  let selectedStudentIdx = null;
+  let sortOrderMode = 'manual'; // 'manual' or 'alpha'
+  let runCount = 0;
+
+
+  // ---- 한글 자모 분해 및 유사 발음 판별 ----
+  const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+  const JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+  function decomposeHangul(str) {
+    let out = '';
+    for (const ch of String(str || '').trim()) {
+      const code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        const idx = code - 0xAC00;
+        const c = Math.floor(idx / (21 * 28));
+        const j = Math.floor((idx % (21 * 28)) / 28);
+        const t = idx % 28;
+        out += CHO[c] + JUNG[j] + (t ? JONG[t] : '');
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function getGivenName(fullName) {
+    const n = String(fullName || '').trim();
+    return n.length >= 2 ? n.slice(1) : n;
+  }
+
+  function isSameOrSimilarName(nameA, nameB) {
+    const a = String(nameA || '').trim();
+    const b = String(nameB || '').trim();
+    if (!a || !b) return { sameFull: false, sameGiven: false, similar: false };
+    const sameFull = a === b;
+    const givenA = getGivenName(a);
+    const givenB = getGivenName(b);
+    const sameGiven = givenA.length >= 2 && givenA === givenB;
+    const jA = decomposeHangul(givenA);
+    const jB = decomposeHangul(givenB);
+    let similar = sameGiven;
+    if (!similar && jA.length >= 2 && jB.length >= 2) {
+      const minLen = Math.min(jA.length, jB.length);
+      let match = 0;
+      for (let i = 0; i < minLen; i++) if (jA[i] === jB[i]) match++;
+      if (match / Math.max(jA.length, jB.length) >= 0.72) similar = true;
+    }
+    return { sameFull, sameGiven, similar };
+  }
+
+  function parseGuidanceList(behaviorStr) {
+    return String(behaviorStr || '').split(',').map(k => k.trim()).filter(Boolean);
+  }
+
+  function getGuidanceMixSummary(list) {
+    const counts = {};
+    list.forEach(s => {
+      parseGuidanceList(s.behavior).forEach(tag => {
+        counts[tag] = (counts[tag] || 0) + 1;
+      });
+    });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    if (entries.length === 0) return '-';
+    return entries.map(([k, v]) => `${k} ${v}`).join(', ');
+  }
+
+  function buildRuleMaps() {
+    const avoidMap = {};   // uniqueKey -> Set(targetUniqueKey)
+    const togetherMap = {}; // uniqueKey -> Set(targetUniqueKey)
+    const addPair = (map, a, b) => {
+      if (!a || !b) return;
+      if (!map[a]) map[a] = new Set();
+      map[a].add(b);
+    };
+    rules.forEach(row => {
+      const s1 = String(row.s1 || '').trim();
+      const type = String(row.factor || '').trim();
+      const s2 = String(row.s2 || '').trim();
+      if (!s1 || !type || !s2) return;
+      if (type === '학폭' || type === '일반분리' || type === '쌍둥이-다른반') {
+        addPair(avoidMap, s1, s2);
+        addPair(avoidMap, s2, s1);
+      } else if (type === '쌍둥이-같은반' || type === '함께') {
+        addPair(togetherMap, s1, s2);
+        addPair(togetherMap, s2, s1);
+      }
+    });
+    return { avoidMap, togetherMap };
+  }
+
+  function checkSwapRuleConflicts(idxA, idxB, clsA, clsB) {
+    const stA = students[idxA];
+    const stB = students[idxB];
+    if (!stA || !stB) return [];
+    const keyA = `${String(stA.name || '').trim()}(${String(stA.curClass || '').trim().replace(/반$/, '')})`;
+    const keyB = `${String(stB.name || '').trim()}(${String(stB.curClass || '').trim().replace(/반$/, '')})`;
+    const { avoidMap, togetherMap } = buildRuleMaps();
+    const warnings = [];
+
+    // 1) 분리 대상이 새 반에서 만나는지 검사
+    const matesInB = students.filter((s, i) => i !== idxA && i !== idxB && s.assigned === clsB);
+    const matesInA = students.filter((s, i) => i !== idxA && i !== idxB && s.assigned === clsA);
+
+    (avoidMap[keyA] || new Set()).forEach(tgt => {
+      if (matesInB.some(m => `${String(m.name || '').trim()}(${String(m.curClass || '').trim().replace(/반$/, '')})` === tgt)) {
+        warnings.push(`분리 조건 충돌: ${stA.name} 학생이 ${clsB}반으로 가면서 분리 대상(${tgt})과 같은 반이 됩니다.`);
+      }
+    });
+    (avoidMap[keyB] || new Set()).forEach(tgt => {
+      if (matesInA.some(m => `${String(m.name || '').trim()}(${String(m.curClass || '').trim().replace(/반$/, '')})` === tgt)) {
+        warnings.push(`분리 조건 충돌: ${stB.name} 학생이 ${clsA}반으로 가면서 분리 대상(${tgt})과 같은 반이 됩니다.`);
+      }
+    });
+
+    // 2) 함께 해야 하는 대상과 떨어지는지 검사
+    (togetherMap[keyA] || new Set()).forEach(tgt => {
+      const mate = students.find(s => `${String(s.name || '').trim()}(${String(s.curClass || '').trim().replace(/반$/, '')})` === tgt);
+      if (mate && mate.assigned && mate.assigned !== clsB) {
+        warnings.push(`함께 조건 충돌: ${stA.name} 학생이 ${clsB}반으로 가면서 함께 배정 대상(${tgt}, 현재 ${mate.assigned}반)과 떨어집니다.`);
+      }
+    });
+    (togetherMap[keyB] || new Set()).forEach(tgt => {
+      const mate = students.find(s => `${String(s.name || '').trim()}(${String(s.curClass || '').trim().replace(/반$/, '')})` === tgt);
+      if (mate && mate.assigned && mate.assigned !== clsA) {
+        warnings.push(`함께 조건 충돌: ${stB.name} 학생이 ${clsA}반으로 가면서 함께 배정 대상(${tgt}, 현재 ${mate.assigned}반)과 떨어집니다.`);
+      }
+    });
+
+    return warnings;
+  }
+
+  function renderVerificationPanel() {
+    const body = document.getElementById('verificationBody');
+    if (!body) return;
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    const issues = [];
+
+    CLS.forEach(cn => {
+      const list = students.filter(s => s.assigned === cn);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const cmp = isSameOrSimilarName(list[i].name, list[j].name);
+          if (cmp.sameFull) {
+            issues.push(`<b>${cn}반</b>: 동명이인(성·이름 동일) — <b>${list[i].name}</b>(${list[i].curClass}반 ${list[i].num}번), <b>${list[j].name}</b>(${list[j].curClass}반 ${list[j].num}번)`);
+          } else if (cmp.sameGiven || cmp.similar) {
+            issues.push(`<b>${cn}반</b>: 이름/발음 유사 — <b>${list[i].name}</b>(${list[i].curClass}반) ↔ <b>${list[j].name}</b>(${list[j].curClass}반)`);
+          }
+        }
+      }
+    });
+
+    if (students.length === 0) {
+      body.innerHTML = '반편성을 실행하면 진급반 내 동명이인 및 발음 유사 학생 검증 결과가 표시됩니다.';
+      return;
+    }
+    if (issues.length === 0) {
+      body.innerHTML = `<div class="verify-ok">✅ 검증 완료: 진급반 내 동명이인(성·이름 동일/이름 동일) 및 발음 유사 학생이 발견되지 않았습니다.</div>`;
+    } else {
+      body.innerHTML = `<div class="verify-warn">⚠️ 검증 알림: 진급반 내 동명이인 또는 발음 유사 조합 ${issues.length}건이 발견되었습니다.</div><ul class="verify-list">${issues.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    }
+  }
+
+  function getClassLabels(count) {
+    return Array.from({ length: count }, (_, i) => i < BASE_CLS.length ? BASE_CLS[i] : `${i + 1}반`);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function syncNextGradeFromCurrent() {
+    const cur = document.getElementById('currentGrade').value;
+    const nextSel = document.getElementById('nextGrade');
+    const mapNext = { '1': '2', '2': '3', '3': '4', '4': '5', '5': '6', '6': '중1' };
+    if (mapNext[cur]) nextSel.value = mapNext[cur];
+    saveToLocal();
+    renderAll();
+  }
+
+  function updateGradeSummaryHeader() {
+    const yr = document.getElementById('schoolYear').value || '2027';
+    const curG = document.getElementById('currentGrade').value || '4';
+    const nextG = document.getElementById('nextGrade').value || '5';
+    const curC = document.getElementById('currentClassCount').value || '13';
+    const nextC = document.getElementById('nextClassCount').value || '15';
+    const nextGLabel = nextG === '중1' ? '중1' : `${nextG}학년`;
+
+    document.getElementById('gradeHeaderSummary').innerHTML =
+      `<span class="highlight">${yr}학년도</span> · 현재 <span class="highlight">${curG}학년</span> → 진급 <span class="highlight">${nextGLabel}</span> (현재 ${curC}반 → 진급 ${nextC}반)`;
+    document.getElementById('dashboardTitleText').textContent =
+      `📊 ${yr}학년도 ${nextGLabel} 진급 반별 종합 현황판`;
+    document.getElementById('classDetailTitleText').textContent =
+      `🎓 ${yr}학년도 ${nextGLabel} 진급 학급별 명렬표`;
+  }
+
+  function saveToLocal() {
+    localStorage.setItem('minju_cp_students', JSON.stringify(students));
+    localStorage.setItem('minju_cp_rules', JSON.stringify(rules));
+    localStorage.setItem('minju_cp_year', document.getElementById('schoolYear').value);
+    localStorage.setItem('minju_cp_cur_grade', document.getElementById('currentGrade').value);
+    localStorage.setItem('minju_cp_next_grade', document.getElementById('nextGrade').value);
+    localStorage.setItem('minju_cp_cur', document.getElementById('currentClassCount').value);
+    localStorage.setItem('minju_cp_next', document.getElementById('nextClassCount').value);
+    localStorage.setItem('minju_cp_crit', JSON.stringify(criteriaState));
+  }
+
+  function loadFromLocal() {
+    try {
+      const s = JSON.parse(localStorage.getItem('minju_cp_students') || '[]');
+      const r = JSON.parse(localStorage.getItem('minju_cp_rules') || '[]');
+      const cr = JSON.parse(localStorage.getItem('minju_cp_crit') || 'null');
+      if (Array.isArray(s)) students = s;
+      if (Array.isArray(r)) rules = r;
+      if (Array.isArray(cr) && cr.length === CRITERIA_DEF.length) criteriaState = cr;
+
+      const yr = localStorage.getItem('minju_cp_year');
+      const cg = localStorage.getItem('minju_cp_cur_grade');
+      const ng = localStorage.getItem('minju_cp_next_grade');
+      const c = localStorage.getItem('minju_cp_cur');
+      const n = localStorage.getItem('minju_cp_next');
+      if (yr) document.getElementById('schoolYear').value = yr;
+      if (cg) document.getElementById('currentGrade').value = cg;
+      if (ng) document.getElementById('nextGrade').value = ng;
+      if (c) document.getElementById('currentClassCount').value = c;
+      if (n) document.getElementById('nextClassCount').value = n;
+    } catch (e) {}
+  }
+
+  /* Backup & Restore (JSON) */
+  function backupDataJson() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      schoolYear: document.getElementById('schoolYear').value,
+      currentGrade: document.getElementById('currentGrade').value,
+      nextGrade: document.getElementById('nextGrade').value,
+      currentClassCount: document.getElementById('currentClassCount').value,
+      nextClassCount: document.getElementById('nextClassCount').value,
+      criteriaState,
+      students,
+      rules
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const yr = document.getElementById('schoolYear').value || '2027';
+    a.href = url;
+    a.download = `민주쌤의_반편성_백업_${yr}학년도.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('작업 내용이 백업 파일(.json)로 저장되었습니다.');
+  }
+
+  function restoreDataJson(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!Array.isArray(data.students)) {
+          alert('올바른 반편성 백업 파일이 아닙니다.');
+          return;
+        }
+        students = data.students;
+        rules = Array.isArray(data.rules) ? data.rules : [];
+        if (Array.isArray(data.criteriaState) && data.criteriaState.length === CRITERIA_DEF.length) {
+          criteriaState = data.criteriaState;
+        }
+        if (data.schoolYear) document.getElementById('schoolYear').value = data.schoolYear;
+        if (data.currentGrade) document.getElementById('currentGrade').value = data.currentGrade;
+        if (data.nextGrade) document.getElementById('nextGrade').value = data.nextGrade;
+        if (data.currentClassCount) document.getElementById('currentClassCount').value = data.currentClassCount;
+        if (data.nextClassCount) document.getElementById('nextClassCount').value = data.nextClassCount;
+        lockedClasses = {};
+        saveToLocal();
+        renderAll();
+        showToast(`백업 복원 완료! (학생 ${students.length}명, 조건 ${rules.length}건)`);
+      } catch (err) {
+        alert('백업 파일을 읽는 중 오류가 발생했습니다: ' + err.message);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+    event.target.value = '';
+  }
+
+  /* Privacy Reset (개인정보 초기화) */
+  function clearPersonalDataOnly() {
+    if (!confirm('학생 이름, 보호자 번호, 특이사항, 생활지도 등 모든 개인정보와 명단을 완전히 지울까요?\n(학년도·반 수·편성 기준 설정은 유지됩니다.)')) return;
+    students = [];
+    rules = [];
+    lockedClasses = {};
+    runCount = 0;
+    document.getElementById('rerunBtn').classList.add('hidden');
+    localStorage.removeItem('minju_cp_students');
+    localStorage.removeItem('minju_cp_rules');
+    renderAll();
+    showToast('🔒 모든 개인정보와 명단이 안전하게 초기화되었습니다.');
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+    renderAll();
+  }
+
+  function renderCriteria() {
+    document.getElementById('criteriaGrid').innerHTML = criteriaState.map((c, idx) => `
+      <div class="crit-card">
+        <div class="crit-left">
+          <input type="checkbox" ${c.on ? 'checked' : ''} onchange="criteriaState[${idx}].on=this.checked;saveToLocal();" />
+          <div>
+            <div class="crit-name">${c.name}</div>
+            <div class="crit-desc">${c.desc}</div>
+          </div>
+        </div>
+        <select class="crit-weight" onchange="criteriaState[${idx}].weight=Number(this.value);saveToLocal();">
+          <option value="3" ${c.weight===3?'selected':''}>매우 중요</option>
+          <option value="2" ${c.weight===2?'selected':''}>중요</option>
+          <option value="1" ${c.weight===1?'selected':''}>보통</option>
+        </select>
+      </div>
+    `).join('');
+  }
+
+  function getCrit(id) {
+    const c = criteriaState.find(x => x.id === id);
+    return c && c.on ? c.weight : 0;
+  }
+
+  function countGuidanceFactors(behaviorStr) {
+    return String(behaviorStr || '').split(',').map(k => k.trim()).filter(Boolean).length;
+  }
+
+  function isSpecialStudent(s) {
+    const sp = String(s.special || '').trim();
+    const beh = String(s.behavior || '').trim();
+    return sp === '완전통합' || sp === '부분통합' || beh.includes('정원외');
+  }
+
+  function isTransferOut(s) {
+    const t = String(s.transfer || '').trim().toUpperCase();
+    return t === 'O' || t === 'Y' || t === '전출' || t === '전출예정';
+  }
+
+  function addStudentRow() {
+    const curG = document.getElementById('currentGrade').value || '4';
+    students.push({ grade: curG, curClass: '', num: '', name: '', gender: '남', phone: '', rank: '', level: '', special: '', behavior: '', info: '', transfer: '', assigned: '' });
+    saveToLocal(); renderMainTable();
+  }
+  function deleteStudentRow(idx) { students.splice(idx, 1); saveToLocal(); renderAll(); }
+  function addRuleRow() { rules.push({ s1: '', factor: '일반분리', s2: '', memo: '' }); saveToLocal(); renderRulesTable(); }
+  function deleteRuleRow(idx) { rules.splice(idx, 1); saveToLocal(); renderAll(); }
+
+  /* Excel Upload */
+  const dropZone = document.getElementById('dropZone');
+  const excelInput = document.getElementById('excelInput');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleExcelFiles(e.dataTransfer.files); });
+  excelInput.addEventListener('change', e => handleExcelFiles(e.target.files));
+
+  async function handleExcelFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    const mode = document.querySelector('input[name="uploadMode"]:checked').value;
+    const skipSample = document.getElementById('skipSample').checked;
+    const newStudents = [], newRules = [];
+    const defaultGrade = document.getElementById('currentGrade').value || '4';
+
+    for (const file of files) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const mainSheet = wb.SheetNames.includes('반편성_기초명단') ? '반편성_기초명단' : wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[mainSheet], { header: 1, defval: '' });
+
+      let headerIdx = rows.findIndex(r => r.some(c => String(c).trim() === '이름') && r.some(c => String(c).trim().includes('반')));
+      if (headerIdx === -1) headerIdx = 0;
+      const hdr = rows[headerIdx].map(x => String(x || '').replace(/\n/g, ' ').trim());
+
+      const findCol = (preds) => hdr.findIndex(h => preds.some(p => h.includes(p)));
+      const gradeCol = findCol(['현재 학년', '학년']);
+      const curClassCol = findCol(['현재 반', '이전 반', '반']);
+      const numCol = findCol(['번호']);
+      const nameCol = findCol(['이름', '성명']);
+      const genderCol = findCol(['성별']);
+      const phoneCol = findCol(['보호자 번호', '전화', '연락처']);
+      const rankCol = findCol(['순위', '점수']);
+      const levelCol = findCol(['학업성취도', '수준', '성취']);
+      const specialCol = findCol(['특수']);
+      const behaviorCol = findCol(['생활지도']);
+      const infoCol = findCol(['특이사항', '질환', '병명']);
+      const transferCol = findCol(['전출']);
+
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const name = nameCol !== -1 ? String(r[nameCol] || '').trim() : '';
+        if (!name) continue;
+
+        const grade = gradeCol !== -1 && String(r[gradeCol] || '').trim() !== ''
+          ? String(r[gradeCol] || '').trim().replace(/학년$/, '')
+          : defaultGrade;
+        const curClass = curClassCol !== -1 ? String(r[curClassCol] || '').trim().replace(/반$/, '') : '';
+        const num = numCol !== -1 ? String(r[numCol] || '').trim() : '';
+        const gender = genderCol !== -1 ? String(r[genderCol] || '').trim() : '';
+        const phone = phoneCol !== -1 ? String(r[phoneCol] || '').trim() : '';
+        const rank = rankCol !== -1 ? String(r[rankCol] || '').trim() : '';
+        const level = levelCol !== -1 ? String(r[levelCol] || '').trim() : '';
+        const special = specialCol !== -1 ? String(r[specialCol] || '').trim() : '';
+        const behavior = behaviorCol !== -1 ? String(r[behaviorCol] || '').trim() : '';
+        const info = infoCol !== -1 ? String(r[infoCol] || '').trim() : '';
+        const transfer = transferCol !== -1 ? String(r[transferCol] || '').trim() : '';
+
+        if (skipSample && (
+          (curClass === '1' && num === '1' && name === '김민준') ||
+          (curClass === '1' && num === '2' && name === '이서연') ||
+          (curClass === '1' && num === '3' && name === '박지호')
+        )) continue;
+
+        newStudents.push({ grade, curClass, num, name, gender, phone, rank, level, special, behavior, info, transfer, assigned: '' });
+      }
+
+      const ruleSheet = wb.SheetNames.find(n => n.includes('분리조건') || n.includes('분리 조건'));
+      if (ruleSheet) {
+        const rRows = XLSX.utils.sheet_to_json(wb.Sheets[ruleSheet], { header: 1, defval: '' });
+        let rHeaderIdx = rRows.findIndex(r => r.some(c => String(c).includes('기준 학생')));
+        if (rHeaderIdx === -1) rHeaderIdx = 0;
+        for (let i = rHeaderIdx + 1; i < rRows.length; i++) {
+          const rr = rRows[i];
+          const s1 = String(rr[0] || '').trim();
+          const factor = String(rr[1] || '일반분리').trim();
+          const s2 = String(rr[2] || '').trim();
+          const memo = String(rr[3] || '').trim();
+          if (!s1 && !s2) continue;
+          if (skipSample && (
+            (s1 === '홍길동(1)' && s2 === '김철수(2)') ||
+            (s1 === '김하늘(1)' && s2 === '김바다(2)') ||
+            (s1 === '이민수(3)' && s2 === '이민지(4)')
+          )) continue;
+          newRules.push({ s1, factor, s2, memo });
+        }
+      }
+    }
+
+    if (newStudents.length > 0 && newStudents[0].grade) {
+      const detectedG = newStudents[0].grade;
+      if (['1','2','3','4','5','6'].includes(detectedG)) {
+        document.getElementById('currentGrade').value = detectedG;
+        syncNextGradeFromCurrent();
+      }
+    }
+
+    if (mode === 'overwrite') { students = newStudents; rules = newRules; }
+    else { students = students.concat(newStudents); rules = rules.concat(newRules); }
+
+    excelInput.value = '';
+    saveToLocal(); renderAll();
+    showToast(`학생 ${newStudents.length}명, 분리·함께 조건 ${newRules.length}건을 불러왔습니다.`);
+  }
+
+  function downloadStyledTemplate() {
+    const curG = Number(document.getElementById('currentGrade').value || 4);
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.aoa_to_sheet([
+      ['민주쌤의 반편성 도구 | 학급별 기초 명단 수합 양식 (최종수정: 2026-12-17)'],
+      ['• 전학 안내: 전학 가서 없는 학생은 해당 번호의 행을 비우고 작성해 주세요. | • 순위 안내: 학급내 순위는 남자 순위 따로, 여자 순위 따로 각각 1위부터 기입해 주세요.'],
+      ['• 학업성취도: 기초학력부진, 상, 중, 하 중 선택해 입력해 주세요. (예: 남자 13명 → 상 5명, 중 4명, 하 4명) | • 생활지도: 주의산만, 과잉행동, 교우관계, 부모예민, 정원외 등 콤마(,)로 구분해 적어 주세요.'],
+      ['• 특이사항: 꼭 알아야 하는 질환·병명만 적어 주세요. (예: 왼쪽 다리 마비, 아토피 심각, 심장 수술 이력 있음, ADHD 약 복용) | • 예시 행(6~8행)은 덮어쓰거나 삭제해 주세요.'],
+      ['현재 학년', '현재 반', '번호', '이름', '성별', '학급내 순위(남/여 각 1위~)', '학업성취도(기초학력부진, 상, 중, 하)', '특수교육 대상(완전/부분통합)', '생활지도(주의산만, 과잉행동, 교우관계, 부모예민, 정원외 등)', '특이사항(질환·병명·복약 등)', '전출예정', '보호자 번호'],
+      [curG, 1, 1, '김민준', '남', 1, '상', '', '', '', '', '010-1234-5678'],
+      [curG, 1, 2, '이서연', '여', 1, '중', '', '부모예민, 주의산만', '아토피 심각, 심장 수술 이력 있음', 'O', '010-2345-6789'],
+      [curG, 1, 3, '박지호', '남', 2, '기초학력부진', '부분통합', '과잉행동, 교우관계', '왼쪽 다리 마비, ADHD 약 복용', '', '010-3456-7890']
+    ]);
+    ws1['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 11 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 11 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 11 } }
+    ];
+    ws1['!cols'] = [{ wch: 10 }, { wch: 9 }, { wch: 7 }, { wch: 11 }, { wch: 7 }, { wch: 18 }, { wch: 24 }, { wch: 20 }, { wch: 32 }, { wch: 30 }, { wch: 9 }, { wch: 17 }];
+    XLSX.utils.book_append_sheet(wb, ws1, '반편성_기초명단');
+
+    const ws2 = XLSX.utils.aoa_to_sheet([
+      ['기준 학생 이름(현재반)', '조건 유형(택1)', '대상 학생 이름(현재반)', '행정 사유 (결과 미반영)'],
+      ['홍길동(1)', '일반분리', '김철수(2)', '교우 갈등으로 분리 요청'],
+      ['김하늘(1)', '쌍둥이-같은반', '김바다(2)', '쌍둥이(같은 반 희망)'],
+      ['이민수(3)', '쌍둥이-다른반', '이민지(4)', '쌍둥이(다른 반 희망)']
+    ]);
+    ws2['!cols'] = [{ wch: 22 }, { wch: 18 }, { wch: 22 }, { wch: 34 }];
+    XLSX.utils.book_append_sheet(wb, ws2, '분리조건_입력');
+    XLSX.writeFile(wb, '민주쌤의_반편성_수합양식.xlsx');
+  }
+
+  /* Distribution Engine */
+  function runDistributor(isRerun) {
+    if (students.length === 0) { alert('먼저 학생 명단을 입력하거나 엑셀 파일을 업로드해 주세요.'); return; }
+    const CURRENT_CLASSES = parseInt(document.getElementById('currentClassCount').value, 10);
+    const TOTAL_CLASSES = parseInt(document.getElementById('nextClassCount').value, 10);
+    if (!CURRENT_CLASSES || !TOTAL_CLASSES) { alert('현재 반 수와 진급 반 수를 입력해 주세요.'); return; }
+
+    const CLS = getClassLabels(TOTAL_CLASSES);
+    const wRules = getCrit('rules');
+    const wGender = getCrit('gender');
+    const wOriginMix = getCrit('originMix');
+    const wOriginGender = getCrit('originGender');
+    const wBehavior = getCrit('behavior');
+    const wSpecial = getCrit('special');
+    const wTransfer = getCrit('transfer');
+    const wLevelHigh = getCrit('levelHigh');
+    const wLevelLow = getCrit('levelLow');
+    const wBasicLow = getCrit('basicLow');
+    const specialCap = parseInt(document.getElementById('optSpecialCap').value, 10) || 99;
+    const behaviorCapRaw = document.getElementById('optBehaviorCap').value.trim();
+    const behaviorCap = behaviorCapRaw && behaviorCapRaw !== '자동' ? parseInt(behaviorCapRaw, 10) : 99;
+    const genderMode = document.getElementById('optGenderMode').value;
+
+    const nameCounts = {};
+    students.forEach(s => { const n = String(s.name || '').trim(); if (n) nameCounts[n] = (nameCounts[n] || 0) + 1; });
+
+    const separateMap = {};
+    rules.forEach(row => {
+      const sKey = String(row.s1 || '').trim(), type = String(row.factor || '').trim(), tKey = String(row.s2 || '').trim();
+      if (!sKey || !type || !tKey) return;
+      if (!separateMap[sKey]) separateMap[sKey] = [];
+      separateMap[sKey].push({ type, target: tKey });
+      if (type === '학폭' || type === '일반분리' || type === '쌍둥이-다른반') {
+        if (!separateMap[tKey]) separateMap[tKey] = [];
+        if (!separateMap[tKey].some(e => e.target === sKey)) separateMap[tKey].push({ type, target: sKey });
+      }
+    });
+
+    const models = students.map((s, idx) => {
+      const curClass = String(s.curClass || '').trim().replace(/반$/, '');
+      const name = String(s.name || '').trim();
+      const uniqueKey = `${name}(${curClass})`;
+      const behavior = String(s.behavior || '');
+      const level = String(s.level || '').trim();
+      const myRules = separateMap[uniqueKey] || [];
+      const together = myRules.find(r => r.type === '쌍둥이-같은반' || r.type === '함께');
+      return {
+        idx, name, curClass, curClassNum: parseInt(curClass, 10) || 0, uniqueKey,
+        gender: String(s.gender || '').trim(),
+        rank: Number(s.rank) || 999,
+        level,
+        isHigh: level === '상',
+        isLow: level === '하',
+        isBasicLow: level.includes('기초'),
+        isBehavior: behavior.includes('주의산만') || behavior.includes('과잉행동') || behavior.includes('교우관계') || behavior.includes('부모예민') || behavior.includes('정원외'),
+        special: String(s.special || '').trim(),
+        isSpecial: isSpecialStudent(s),
+        isTransfer: isTransferOut(s),
+        negCount: countGuidanceFactors(behavior),
+        avoidTargets: myRules.filter(r => r.type === '학폭' || r.type === '일반분리' || r.type === '쌍둥이-다른반').map(r => r.target),
+        togetherKey: together ? together.target : null,
+        isDupName: nameCounts[name] > 1,
+        jitter: isRerun ? Math.random() : (idx % 7) * 0.01
+      };
+    });
+
+    function sortList(arr) {
+      return [...arr].sort((a, b) => {
+        if (a.isSpecial !== b.isSpecial) return (b.isSpecial ? 1 : 0) - (a.isSpecial ? 1 : 0);
+        if (a.isBehavior !== b.isBehavior) return (b.isBehavior ? 1 : 0) - (a.isBehavior ? 1 : 0);
+        if (a.isTransfer !== b.isTransfer) return (b.isTransfer ? 1 : 0) - (a.isTransfer ? 1 : 0);
+        if (isRerun) return a.jitter - b.jitter;
+        return a.rank - b.rank;
+      });
+    }
+
+    // Calculate exact per-class headcount targets so general classes differ by at most 1
+    // and special classes stay at specialCap (or fewer if total students is smaller).
+    const specialClassesCount = Math.min(TOTAL_CLASSES, models.filter(m => m.isSpecial).length);
+    const totalStudents = models.length;
+    const generalClassesCount = TOTAL_CLASSES - specialClassesCount;
+    const specialTargetCap = Math.min(specialCap, Math.ceil(totalStudents / TOTAL_CLASSES));
+    const remainingForGeneral = totalStudents - specialClassesCount * specialTargetCap;
+    const genBase = generalClassesCount > 0 ? Math.floor(remainingForGeneral / generalClassesCount) : 0;
+    const genExtra = generalClassesCount > 0 ? (remainingForGeneral % generalClassesCount) : 0;
+
+    // Pre-calculate origin-class gender counts so we know the ideal max per (curClass, gender)
+    const originGenderTotal = {};
+    models.forEach(m => {
+      const k = `${m.curClass}_${m.gender}`;
+      originGenderTotal[k] = (originGenderTotal[k] || 0) + 1;
+    });
+
+    const classes = Array.from({ length: TOTAL_CLASSES }, (_, i) => ({
+      classNum: i + 1, className: CLS[i],
+      names: [], keys: [], origin: {}, originGender: {},
+      boy: 0, girl: 0, sp: 0, beh: 0, basic: 0, high: 0, low: 0, trans: 0, score: 0,
+      isSpecialClass: false,
+      targetCap: Math.ceil(totalStudents / TOTAL_CLASSES)
+    }));
+
+    // Assign special-ed capacity caps dynamically once special students are placed
+    function refreshTargetCaps() {
+      let spAssigned = 0;
+      classes.forEach(tc => {
+        if (tc.sp > 0) {
+          tc.isSpecialClass = true;
+          tc.targetCap = specialTargetCap;
+          spAssigned++;
+        } else {
+          tc.isSpecialClass = false;
+        }
+      });
+      const genCls = classes.filter(tc => !tc.isSpecialClass);
+      const rem = totalStudents - spAssigned * specialTargetCap;
+      if (genCls.length > 0) {
+        const b = Math.floor(rem / genCls.length);
+        const ex = rem % genCls.length;
+        genCls.forEach((tc, idx) => {
+          tc.targetCap = b + (idx < ex ? 1 : 0);
+        });
+      }
+    }
+
+    const assignedMap = {}, globalKeyClass = {};
+
+    function assignList(list) {
+      for (const st of list) {
+        if (assignedMap[st.idx] !== undefined) continue;
+        let bestIdx = -1, bestCost = Infinity;
+
+        // First try only classes that still have room under their exact targetCap
+        const maxRoomCheck = [true, false];
+        for (const enforceCap of maxRoomCheck) {
+          if (bestIdx !== -1) break;
+          for (let t = 0; t < TOTAL_CLASSES; t++) {
+            const tc = classes[t];
+            if (enforceCap && tc.names.length >= tc.targetCap) continue;
+            if (wRules > 0) {
+              if (st.isDupName && tc.names.includes(st.name)) continue;
+              if (st.avoidTargets.some(tgt => tc.keys.includes(tgt) || tc.names.includes(tgt.split('(')[0]))) continue;
+            }
+            if (tc.sp > 0 && tc.names.length >= specialTargetCap) continue;
+            if (st.isBehavior && tc.beh >= behaviorCap) continue;
+
+            let cost = 0;
+            const totalInClass = tc.names.length;
+
+            // 1) Total headcount balance (very strong)
+            cost += totalInClass * totalInClass * 80 + totalInClass * 200;
+
+            // 2) Gender balance
+            if (wGender > 0) cost += (st.gender === '남' ? tc.boy : tc.girl) * 35 * wGender;
+
+            // 3) Previous class (원적반) gender balance — strong quadratic penalty!
+            if (wOriginGender > 0) {
+              const ogKey = `${st.curClass}_${st.gender}`;
+              const ogCnt = tc.originGender[ogKey] || 0;
+              const idealMaxOg = Math.ceil((originGenderTotal[ogKey] || 0) / TOTAL_CLASSES);
+              if (ogCnt >= idealMaxOg) {
+                cost += (ogCnt * ogCnt * 900 + ogCnt * 600) * wOriginGender;
+              } else {
+                cost += ogCnt * 220 * wOriginGender;
+              }
+            }
+            if (wOriginMix > 0) {
+              const oCnt = tc.origin[st.curClass] || 0;
+              cost += (oCnt * oCnt * 180 + oCnt * 140) * wOriginMix;
+            }
+
+            // 4) Special, behavior, academic levels, transfer
+            if (wSpecial > 0 && st.isSpecial) cost += tc.sp * 500 * wSpecial;
+            if (wBehavior > 0 && st.isBehavior) cost += tc.beh * 120 * wBehavior;
+            if (wBasicLow > 0 && st.isBasicLow) cost += tc.basic * 45 * wBasicLow;
+            if (wLevelHigh > 0 && st.isHigh) cost += tc.high * 10 * wLevelHigh;
+            if (wLevelLow > 0 && st.isLow) cost += tc.low * 10 * wLevelLow;
+            if (wTransfer > 0 && st.isTransfer) cost += tc.trans * 200 * wTransfer;
+
+            // 5) Guidance factor diversity (avoid putting only 주의산만 in one class)
+            const stTags = parseGuidanceList(st.behavior);
+            if (stTags.length > 0) {
+              let sameTagPenalty = 0;
+              const matesInCls = students.filter((s, i) => assignedMap[i] === tc.className);
+              stTags.forEach(tag => {
+                const cnt = matesInCls.filter(m => parseGuidanceList(m.behavior).includes(tag)).length;
+                sameTagPenalty += cnt * cnt * 60 + cnt * 80;
+              });
+              cost += sameTagPenalty;
+            }
+
+            // 6) Same-name / similar-pronunciation separation
+            if (wRules > 0) {
+              const matesInCls = students.filter((s, i) => assignedMap[i] === tc.className);
+              matesInCls.forEach(m => {
+                const cmp = isSameOrSimilarName(st.name, m.name);
+                if (cmp.sameFull) cost += 5000;
+                else if (cmp.sameGiven) cost += 2000;
+                else if (cmp.similar) cost += 800;
+              });
+            }
+
+            // 7) Management score balance
+            const addedManage = (st.special === '완전통합' || st.special === '부분통합' ? 1 : 0) + st.negCount;
+            if (addedManage > 0) {
+              cost += (tc.score * tc.score * 45 + tc.score * 100) * addedManage;
+            } else {
+              cost += tc.score * 2.0;
+            }
+
+            if (isRerun) cost += Math.random() * 1.5;
+
+            if (cost < bestCost) { bestCost = cost; bestIdx = t; }
+          }
+        }
+
+        if (bestIdx === -1) {
+          bestIdx = classes.slice().sort((a, b) => a.names.length - b.names.length)[0].classNum - 1;
+        }
+        place(classes[bestIdx], st);
+        if (st.isSpecial) refreshTargetCaps();
+        if (st.togetherKey && !globalKeyClass[st.togetherKey]) {
+          const mate = models.find(x => x.uniqueKey === st.togetherKey);
+          if (mate) {
+            place(classes[bestIdx], mate);
+            if (mate.isSpecial) refreshTargetCaps();
+          }
+        }
+      }
+    }
+
+    function place(tc, st) {
+      tc.names.push(st.name);
+      tc.keys.push(st.uniqueKey);
+      tc.origin[st.curClass] = (tc.origin[st.curClass] || 0) + 1;
+      const ogKey = `${st.curClass}_${st.gender}`;
+      tc.originGender[ogKey] = (tc.originGender[ogKey] || 0) + 1;
+      if (st.gender === '남') tc.boy++; else tc.girl++;
+      if (st.isSpecial) tc.sp++;
+      if (st.isBehavior) tc.beh++;
+      if (st.isBasicLow) tc.basic++;
+      if (st.isHigh) tc.high++;
+      if (st.isLow) tc.low++;
+      if (st.isTransfer) tc.trans++;
+      tc.score += (st.isSpecial ? 1 : 0) + st.negCount;
+      assignedMap[st.idx] = tc.className;
+      globalKeyClass[st.uniqueKey] = tc.classNum;
+    }
+
+    if (genderMode === 'separate') {
+      assignList(sortList(models.filter(s => s.gender === '남')));
+      assignList(sortList(models.filter(s => s.gender === '여')));
+    } else {
+      assignList(sortList(models));
+    }
+
+    students.forEach((s, idx) => s.assigned = assignedMap[idx] || '미배정');
+
+    // Helper functions for post-placement optimization
+    function getManageScoreOfClass(className) {
+      return students
+        .filter(s => s.assigned === className)
+        .reduce((acc, s) => {
+          const sp = (String(s.special || '').trim() === '완전통합' || String(s.special || '').trim() === '부분통합') ? 1 : 0;
+          const beh = countGuidanceFactors(s.behavior);
+          return acc + sp + beh;
+        }, 0);
+    }
+
+    function totalManageVariance() {
+      const scores = CLS.map(cn => getManageScoreOfClass(cn));
+      const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+      return scores.reduce((a, sc) => a + Math.pow(sc - avg, 2), 0);
+    }
+
+    function totalHeadcountVariance() {
+      const counts = CLS.map(cn => students.filter(s => s.assigned === cn).length);
+      const avg = counts.reduce((a, b) => a + b, 0) / counts.length;
+      return counts.reduce((a, c) => a + Math.pow(c - avg, 2), 0);
+    }
+
+    function getClassCountsMap() {
+      const map = {};
+      CLS.forEach(cn => { map[cn] = 0; });
+      students.forEach(s => { if (map[s.assigned] !== undefined) map[s.assigned]++; });
+      return map;
+    }
+
+    function canPlaceStudentInClass(stIdx, targetClsName) {
+      const st = models[stIdx];
+      const mates = students
+        .map((s, i) => ({ s, i }))
+        .filter(({ i }) => i !== stIdx && assignedMap[i] === targetClsName);
+
+      if (wRules > 0) {
+        if (st.isDupName && mates.some(({ i }) => models[i].name === st.name)) return false;
+        if (st.avoidTargets.some(tgt =>
+          mates.some(({ i }) => models[i].uniqueKey === tgt || models[i].name === tgt.split('(')[0])
+        )) return false;
+      }
+      const spCount = mates.filter(({ i }) => models[i].isSpecial).length + (st.isSpecial ? 1 : 0);
+      if (spCount > 0 && (mates.length + 1) > specialTargetCap) return false;
+      const behCount = mates.filter(({ i }) => models[i].isBehavior).length + (st.isBehavior ? 1 : 0);
+      if (st.isBehavior && behCount > behaviorCap) return false;
+      return true;
+    }
+
+    // (1-A) Ensure headcount max - min <= 1 across all non-special classes
+    let bestCntVar = totalHeadcountVariance();
+    for (let iter = 0; iter < 800; iter++) {
+      let moved = false;
+      const cmap = getClassCountsMap();
+      const sortedCls = [...CLS].sort((a, b) => cmap[b] - cmap[a]);
+      const bigCls = sortedCls[0];
+      const smallCls = sortedCls[sortedCls.length - 1];
+      if (!bigCls || !smallCls || cmap[bigCls] - cmap[smallCls] <= 1) break;
+
+      const bigIndices = students
+        .map((s, i) => ({ s, i }))
+        .filter(({ s }) => s.assigned === bigCls)
+        .map(({ i }) => i);
+
+      for (const idx of bigIndices) {
+        const prev = students[idx].assigned;
+        students[idx].assigned = smallCls;
+        assignedMap[idx] = smallCls;
+
+        const validMove = canPlaceStudentInClass(idx, smallCls) &&
+          students.every((s, i) => i === idx || s.assigned !== smallCls || canPlaceStudentInClass(i, smallCls));
+
+        if (validMove && totalHeadcountVariance() < bestCntVar - 1e-6) {
+          bestCntVar = totalHeadcountVariance();
+          moved = true;
+          break;
+        }
+        students[idx].assigned = prev;
+        assignedMap[idx] = prev;
+      }
+      if (!moved) break;
+    }
+
+    // (1-B) Re-balance origin-class gender (이전 반 출신 남녀) via same-gender, equal-count swaps
+    if (wOriginGender > 0) {
+      function originGenderOverCount() {
+        let over = 0;
+        CLS.forEach(cn => {
+          const map = {};
+          students.filter(s => s.assigned === cn).forEach(s => {
+            const k = `${String(s.curClass || '').trim().replace(/반$/, '')}_${String(s.gender || '').trim()}`;
+            map[k] = (map[k] || 0) + 1;
+          });
+          Object.entries(map).forEach(([k, cnt]) => {
+            const idealMax = Math.ceil((originGenderTotal[k] || 0) / TOTAL_CLASSES);
+            if (cnt > idealMax) over += (cnt - idealMax);
+          });
+        });
+        return over;
+      }
+      let curOver = originGenderOverCount();
+      for (let iter = 0; iter < 500 && curOver > 0; iter++) {
+        let swapped = false;
+        for (let i = 0; i < students.length && !swapped; i++) {
+          const si = students[i];
+          const k = `${String(si.curClass || '').trim().replace(/반$/, '')}_${String(si.gender || '').trim()}`;
+          const idealMax = Math.ceil((originGenderTotal[k] || 0) / TOTAL_CLASSES);
+          const cntInCur = students.filter(s => s.assigned === si.assigned && String(s.curClass || '').trim().replace(/반$/, '') === String(si.curClass || '').trim().replace(/반$/, '') && s.gender === si.gender).length;
+          if (cntInCur <= idealMax) continue;
+
+          for (let j = 0; j < students.length; j++) {
+            if (i === j || students[j].assigned === si.assigned || students[j].gender !== si.gender) continue;
+            const clsA = si.assigned, clsB = students[j].assigned;
+            si.assigned = clsB; assignedMap[i] = clsB;
+            students[j].assigned = clsA; assignedMap[j] = clsA;
+
+            const valid = canPlaceStudentInClass(i, clsB) && canPlaceStudentInClass(j, clsA);
+            const nextOver = valid ? originGenderOverCount() : curOver;
+            if (valid && nextOver < curOver) {
+              curOver = nextOver;
+              swapped = true;
+              break;
+            }
+            si.assigned = clsA; assignedMap[i] = clsA;
+            students[j].assigned = clsB; assignedMap[j] = clsB;
+          }
+        }
+        if (!swapped) break;
+      }
+    }
+
+    // (1-C) Re-balance management score via equal-count, same-gender swaps (keeps headcount exact!)
+    if (wBehavior > 0 || wSpecial > 0) {
+      let bestMgrVar = totalManageVariance();
+      for (let iter = 0; iter < 600; iter++) {
+        let improved = false;
+        const scores = CLS.map(cn => ({ cn, sc: getManageScoreOfClass(cn) }));
+        scores.sort((a, b) => b.sc - a.sc);
+        const highCls = scores[0]?.cn;
+        const lowCls = scores[scores.length - 1]?.cn;
+        if (!highCls || !lowCls || highCls === lowCls) break;
+
+        const highIndices = students
+          .map((s, i) => ({ s, i }))
+          .filter(({ s, i }) => s.assigned === highCls && ((models[i].special === '완전통합' || models[i].special === '부분통합' ? 1 : 0) + models[i].negCount) > 0)
+          .map(({ i }) => i);
+
+        const lowIndices = students
+          .map((s, i) => ({ s, i }))
+          .filter(({ s }) => s.assigned === lowCls)
+          .map(({ i }) => i);
+
+        for (const hIdx of highIndices) {
+          for (const lIdx of lowIndices) {
+            if (models[hIdx].gender !== models[lIdx].gender) continue;
+            const prevH = assignedMap[hIdx];
+            const prevL = assignedMap[lIdx];
+            assignedMap[hIdx] = lowCls;
+            assignedMap[lIdx] = highCls;
+            students[hIdx].assigned = lowCls;
+            students[lIdx].assigned = highCls;
+
+            const validH = canPlaceStudentInClass(hIdx, lowCls) &&
+              students.every((s, i) => i === hIdx || s.assigned !== lowCls || canPlaceStudentInClass(i, lowCls));
+            const validL = canPlaceStudentInClass(lIdx, highCls) &&
+              students.every((s, i) => i === lIdx || s.assigned !== highCls || canPlaceStudentInClass(i, highCls));
+
+            if (validH && validL) {
+              const nextMgrVar = totalManageVariance();
+              if (nextMgrVar < bestMgrVar - 1e-6) {
+                bestMgrVar = nextMgrVar;
+                improved = true;
+                break;
+              }
+            }
+            assignedMap[hIdx] = prevH;
+            assignedMap[lIdx] = prevL;
+            students[hIdx].assigned = prevH;
+            students[lIdx].assigned = prevL;
+          }
+          if (improved) break;
+        }
+        if (!improved) break;
+      }
+    }
+
+    runCount++;
+    document.getElementById('runCountLabel').textContent = runCount;
+    document.getElementById('rerunBtn').classList.remove('hidden');
+
+    if (!CLS.includes(selectedClassName)) selectedClassName = CLS[0];
+    saveToLocal(); renderAll(); switchTab('dashboard');
+    showToast(`🎉 ${runCount}차 반편성이 완료되었습니다!`);
+  }
+
+  /* Renderers */
+  function renderMainTable() {
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    const curG = document.getElementById('currentGrade').value || '4';
+    document.getElementById('totalStudentBadge').textContent = students.length;
+    const tbody = document.getElementById('mainTableBody');
+    if (students.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="14" style="padding:36px;color:#94a3b8;">업로드된 학생이 없습니다. 상단에서 엑셀 파일을 올리거나 [+ 학생 추가]를 눌러주세요.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = students.map((s, idx) => `
+      <tr>
+        <td><input value="${s.grade || curG}" onchange="students[${idx}].grade=this.value.trim().replace(/학년$/,'');saveToLocal();" /></td>
+        <td><input value="${s.curClass || ''}" onchange="students[${idx}].curClass=this.value.trim().replace(/반$/,'');saveToLocal();" /></td>
+        <td><input value="${s.num || ''}" onchange="students[${idx}].num=this.value.trim();saveToLocal();" /></td>
+        <td><input value="${s.name || ''}" onchange="students[${idx}].name=this.value.trim();saveToLocal();" /></td>
+        <td>
+          <select class="gender-${s.gender}" onchange="students[${idx}].gender=this.value;saveToLocal();renderAll();">
+            <option value="남" ${s.gender==='남'?'selected':''}>남</option>
+            <option value="여" ${s.gender==='여'?'selected':''}>여</option>
+          </select>
+        </td>
+        <td><input value="${s.rank || ''}" onchange="students[${idx}].rank=this.value.trim();saveToLocal();" /></td>
+        <td>
+          <select onchange="students[${idx}].level=this.value;saveToLocal();">
+            ${LEVELS.map(lv => `<option value="${lv}" ${s.level===lv?'selected':''}>${lv||'미지정'}</option>`).join('')}
+          </select>
+        </td>
+        <td>
+          <select onchange="students[${idx}].special=this.value;saveToLocal();renderDashboard();renderSpecialTable();">
+            ${SPECIAL_TYPES.map(sp => `<option value="${sp}" ${s.special===sp?'selected':''}>${sp||'-'}</option>`).join('')}
+          </select>
+        </td>
+        <td><input class="left" value="${s.behavior || ''}" placeholder="주의산만, 과잉행동, 교우관계, 부모예민, 정원외" onchange="students[${idx}].behavior=this.value.trim();saveToLocal();" /></td>
+        <td><input class="left" value="${s.info || ''}" placeholder="질환·병명·복약" onchange="students[${idx}].info=this.value.trim();saveToLocal();" /></td>
+        <td>
+          <select onchange="students[${idx}].transfer=this.value;saveToLocal();">
+            <option value="" ${!isTransferOut(s)?'selected':''}>-</option>
+            <option value="O" ${isTransferOut(s)?'selected':''}>전출</option>
+          </select>
+        </td>
+        <td>
+          <select onchange="students[${idx}].assigned=this.value;saveToLocal();renderDashboard();renderSpecialTable();renderClassDetail();">
+            <option value="">미배정</option>
+            ${CLS.map(c => `<option value="${c}" ${s.assigned===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </td>
+        <td><input value="${s.phone || ''}" placeholder="010-0000-0000" onchange="students[${idx}].phone=this.value.trim();saveToLocal();" /></td>
+        <td><button class="btn btn-sm" onclick="deleteStudentRow(${idx})">✕</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderRulesTable() {
+    document.getElementById('totalRuleBadge').textContent = rules.length;
+    const tbody = document.getElementById('rulesTableBody');
+    if (rules.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="padding:32px;color:#94a3b8;">등록된 조건이 없습니다.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rules.map((r, idx) => `
+      <tr>
+        <td><input value="${r.s1 || ''}" onchange="rules[${idx}].s1=this.value.trim();saveToLocal();" /></td>
+        <td>
+          <select onchange="rules[${idx}].factor=this.value;saveToLocal();">
+            ${RULE_TYPES.map(t => `<option value="${t}" ${r.factor===t?'selected':''}>${t}</option>`).join('')}
+          </select>
+        </td>
+        <td><input value="${r.s2 || ''}" onchange="rules[${idx}].s2=this.value.trim();saveToLocal();" /></td>
+        <td><input class="left" value="${r.memo || ''}" onchange="rules[${idx}].memo=this.value.trim();saveToLocal();" /></td>
+        <td><button class="btn btn-sm" onclick="deleteRuleRow(${idx})">✕</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderDashboard() {
+    const CURRENT_CLASSES = parseInt(document.getElementById('currentClassCount').value, 10) || 1;
+    const TOTAL_CLASSES = parseInt(document.getElementById('nextClassCount').value, 10) || 1;
+    const CLS = getClassLabels(TOTAL_CLASSES);
+
+    const totalBoy = students.filter(s => s.gender === '남').length;
+    const totalGirl = students.filter(s => s.gender === '여').length;
+    const totalSp = students.filter(s => s.special === '완전통합' || s.special === '부분통합').length;
+    const totalTrans = students.filter(isTransferOut).length;
+
+    document.getElementById('overallStats').innerHTML = `
+      <div class="stat-box"><div class="label">전체 학생 수</div><div class="val">${students.length}명</div></div>
+      <div class="stat-box"><div class="label">남 / 여</div><div class="val">${totalBoy} / ${totalGirl}</div></div>
+      <div class="stat-box"><div class="label">특수교육 대상</div><div class="val">${totalSp}명</div></div>
+      <div class="stat-box"><div class="label">전출예정</div><div class="val">${totalTrans}명</div></div>
+    `;
+
+    let dHtml = `<thead><tr>
+      <th>학급명</th><th>총 인원</th><th>남</th><th>여</th><th>특수(완전/부분)</th><th>생활지도</th><th>생활지도 구성</th><th>질환·특이사항</th><th>전출예정</th><th>관리 점수</th>
+    </tr></thead><tbody>`;
+    let sTot=0, sB=0, sG=0, sSp=0, sBeh=0, sInf=0, sTr=0, sSc=0;
+    CLS.forEach(cn => {
+      const list = students.filter(s => s.assigned === cn);
+      const b = list.filter(s => s.gender === '남').length;
+      const g = list.filter(s => s.gender === '여').length;
+      const spFull = list.filter(s => s.special === '완전통합').length;
+      const spPart = list.filter(s => s.special === '부분통합').length;
+      const sp = spFull + spPart;
+      const beh = list.reduce((a, s) => a + countGuidanceFactors(s.behavior), 0);
+      const inf = list.filter(s => String(s.info || '').trim() !== '').length;
+      const tr = list.filter(isTransferOut).length;
+      const sc = sp + beh;
+      sTot+=list.length; sB+=b; sG+=g; sSp+=sp; sBeh+=beh; sInf+=inf; sTr+=tr; sSc+=sc;
+      const spTag = sp > 0 ? `<span class="special-cls-tag">특수</span>` : '';
+      const mixSummary = getGuidanceMixSummary(list);
+      dHtml += `<tr>
+        <td><b>${cn}반</b>${spTag}</td><td><b>${list.length}</b></td><td class="gender-남">${b}</td><td class="gender-여">${g}</td>
+        <td>${sp > 0 ? `${sp} (${spFull}/${spPart})` : '0'}</td><td>${beh}</td><td class="guidance-mix">${mixSummary}</td><td>${inf}</td><td>${tr}</td>
+        <td><span class="badge badge-pink">${sc}</span></td>
+      </tr>`;
+    });
+    dHtml += `</tbody><tfoot><tr><td>계</td><td>${sTot}</td><td>${sB}</td><td>${sG}</td><td>${sSp}</td><td>${sBeh}</td><td>-</td><td>${sInf}</td><td>${sTr}</td><td>${sSc}</td></tr></tfoot>`;
+    document.getElementById('dashboardTable').innerHTML = dHtml;
+    renderVerificationPanel();
+
+    let mHtml = `<thead><tr>
+      <th rowspan="2">이전 반</th>
+      <th colspan="3">이전 반 인원</th>
+      ${CLS.map((cn, idx) => `<th colspan="2" class="cls-c${idx % 8}">${cn}반</th>`).join('')}
+    </tr><tr>
+      <th>남</th><th>여</th><th>계</th>
+      ${CLS.map((_, idx) => `<th class="cls-c${idx % 8}">남</th><th class="cls-c${idx % 8}">여</th>`).join('')}
+    </tr></thead><tbody>`;
+
+    let warnCount = 0;
+    const colTotals = { ob: 0, og: 0, ot: 0, cls: Array(TOTAL_CLASSES).fill(0).map(() => ({ b: 0, g: 0 })) };
+
+    for (let c = 1; c <= CURRENT_CLASSES; c++) {
+      const originList = students.filter(s => String(s.curClass).trim() === String(c));
+      const ob = originList.filter(s => s.gender === '남').length;
+      const og = originList.filter(s => s.gender === '여').length;
+      const ot = originList.length;
+      colTotals.ob += ob; colTotals.og += og; colTotals.ot += ot;
+
+      const maxIdealB = Math.ceil(ob / TOTAL_CLASSES);
+      const maxIdealG = Math.ceil(og / TOTAL_CLASSES);
+
+      mHtml += `<tr><td><b>${c}반</b></td><td>${ob}</td><td>${og}</td><td><b>${ot}</b></td>`;
+      CLS.forEach((cn, idx) => {
+        const bCnt = originList.filter(s => s.assigned === cn && s.gender === '남').length;
+        const gCnt = originList.filter(s => s.assigned === cn && s.gender === '여').length;
+        colTotals.cls[idx].b += bCnt;
+        colTotals.cls[idx].g += gCnt;
+        const bWarn = bCnt > maxIdealB && bCnt >= 2;
+        const gWarn = gCnt > maxIdealG && gCnt >= 2;
+        if (bWarn) warnCount++;
+        if (gWarn) warnCount++;
+        mHtml += `<td class="${bWarn ? 'cell-warn' : ''}">${bCnt}</td><td class="${gWarn ? 'cell-warn' : ''}">${gCnt}</td>`;
+      });
+      mHtml += `</tr>`;
+    }
+
+    mHtml += `</tbody><tfoot><tr><td>계</td><td>${colTotals.ob}</td><td>${colTotals.og}</td><td>${colTotals.ot}</td>`;
+    colTotals.cls.forEach(ct => { mHtml += `<td>${ct.b}</td><td>${ct.g}</td>`; });
+    mHtml += `</tr></tfoot>`;
+    document.getElementById('originMatrixTable').innerHTML = mHtml;
+    document.getElementById('originWarnSummary').textContent = warnCount > 0
+      ? `붉은 숫자 ${warnCount}칸은 이전 반 출신 남녀가 고르게 나뉘었을 때의 범위를 벗어났습니다.`
+      : `모든 이전 반 출신 남녀가 진급 반에 고르게 배치되었습니다.`;
+  }
+
+  function renderSpecialTable() {
+    const curG = document.getElementById('currentGrade').value || '4';
+    const tbody = document.getElementById('specialTableBody');
+    const list = students.filter(s =>
+      String(s.behavior || '').trim() !== '' ||
+      String(s.info || '').trim() !== '' ||
+      String(s.special || '').trim() !== '' ||
+      isTransferOut(s)
+    ).sort((a, b) => String(a.assigned).localeCompare(String(b.assigned), 'ko') || String(a.name).localeCompare(String(b.name), 'ko'));
+
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11" style="padding:32px;color:#94a3b8;">기재된 생활지도/특이사항/특수교육 학생이 없습니다.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(s => `
+      <tr>
+        <td><span class="badge badge-warn">${s.assigned || '미배정'}</span></td>
+        <td>${s.grade || curG}학년</td><td>${s.curClass}</td><td>${s.num}</td><td><b>${s.name}</b></td>
+        <td class="gender-${s.gender}">${s.gender}</td>
+        <td>${s.special ? `<span class="badge badge-special">${s.special}</span>` : '-'}</td>
+        <td>${isTransferOut(s) ? '<span class="badge badge-pink">전출예정</span>' : '-'}</td>
+        <td style="text-align:left;padding-left:8px;">${s.behavior || '-'}</td>
+        <td style="text-align:left;padding-left:8px;">${s.info || '-'}</td>
+        <td>${s.phone || '-'}</td>
+      </tr>
+    `).join('');
+  }
+
+  function getStudentUniqueId(s, fallbackIdx) {
+    return `${String(s.curClass || '').trim()}_${String(s.num || '').trim()}_${String(s.name || '').trim()}_${fallbackIdx}`;
+  }
+
+  function getOrderedClassList(cName, putTransferBottom) {
+    const list = students
+      .map((s, realIdx) => ({ s, realIdx }))
+      .filter(({ s }) => s.assigned === cName);
+
+    let sorted = [...list];
+    if (sortOrderMode === 'origin') {
+      sorted.sort((a, b) => {
+        const oa = parseInt(String(a.s.curClass || '').replace(/반$/, ''), 10) || 999;
+        const ob = parseInt(String(b.s.curClass || '').replace(/반$/, ''), 10) || 999;
+        if (oa !== ob) return oa - ob;
+        const na = Number(a.s.num) || 999;
+        const nb = Number(b.s.num) || 999;
+        if (na !== nb) return na - nb;
+        return String(a.s.name || '').localeCompare(String(b.s.name || ''), 'ko');
+      });
+    } else if (sortOrderMode === 'alpha' || lockedClasses[cName]) {
+      sorted.sort((a, b) => String(a.s.name || '').localeCompare(String(b.s.name || ''), 'ko'));
+    }
+    if (putTransferBottom) {
+      const stay = sorted.filter(({ s }) => !isTransferOut(s));
+      const leave = sorted.filter(({ s }) => isTransferOut(s));
+      sorted = stay.concat(leave);
+    }
+    return sorted;
+  }
+
+  function selectStudentForAction(realIdx) {
+    if (selectedStudentIdx === null || !students[selectedStudentIdx]) {
+      selectedStudentIdx = realIdx;
+      renderSelectedStudentPanel();
+      renderClassDetailRowsOnly();
+      return;
+    }
+    if (selectedStudentIdx === realIdx) {
+      selectedStudentIdx = null;
+      renderSelectedStudentPanel();
+      renderClassDetailRowsOnly();
+      return;
+    }
+    const firstSt = students[selectedStudentIdx];
+    const secondSt = students[realIdx];
+    if (firstSt.assigned && secondSt.assigned && firstSt.assigned !== secondSt.assigned) {
+      const clsA = firstSt.assigned;
+      const clsB = secondSt.assigned;
+      const conflicts = checkSwapRuleConflicts(selectedStudentIdx, realIdx, clsA, clsB);
+      firstSt.assigned = clsB;
+      secondSt.assigned = clsA;
+      selectedStudentIdx = null;
+      saveToLocal();
+      renderAll();
+      if (conflicts.length > 0) {
+        alert('⚠️ 맞교환 조건 경고\n\n' + conflicts.join('\n'));
+        showToast(`⚠️ 맞교환 완료(조건 경고 ${conflicts.length}건)`);
+      } else {
+        showToast(`🔄 ${firstSt.name}(${clsA}반) ↔ ${secondSt.name}(${clsB}반) 서로 맞바꿨습니다!`);
+      }
+      return;
+    }
+    selectedStudentIdx = realIdx;
+    renderSelectedStudentPanel();
+    renderClassDetailRowsOnly();
+  }
+
+  function cancelStudentSelection() {
+    selectedStudentIdx = null;
+    renderSelectedStudentPanel();
+    renderClassDetailRowsOnly();
+  }
+
+  function moveStudentToClass(targetCls) {
+    if (selectedStudentIdx === null || !students[selectedStudentIdx]) return;
+    const st = students[selectedStudentIdx];
+    const prevCls = st.assigned;
+    if (prevCls === targetCls) {
+      showToast(`${st.name} 학생은 이미 ${targetCls}반에 있습니다.`);
+      return;
+    }
+    st.assigned = targetCls;
+    selectedStudentIdx = null;
+    saveToLocal();
+    renderAll();
+    showToast(`${st.name} 학생을 ${targetCls}반으로 이동했습니다.`);
+  }
+
+  function togglePinSelectedStudent() {
+    if (selectedStudentIdx === null || !students[selectedStudentIdx]) return;
+    const st = students[selectedStudentIdx];
+    const key = getStudentUniqueId(st, selectedStudentIdx);
+    if (pinnedStudents[key]) {
+      delete pinnedStudents[key];
+      showToast(`${st.name} 학생의 이 반 고정을 해제했습니다.`);
+    } else {
+      pinnedStudents[key] = true;
+      showToast(`${st.name} 학생을 현재 ${st.assigned || selectedClassName}반에 고정했습니다.`);
+    }
+    saveToLocal();
+    renderSelectedStudentPanel();
+    renderClassDetailRowsOnly();
+  }
+
+  function renderSelectedStudentPanel() {
+    const panel = document.getElementById('selectedStudentPanel');
+    if (selectedStudentIdx === null || !students[selectedStudentIdx]) {
+      panel.classList.add('hidden');
+      panel.innerHTML = '';
+      return;
+    }
+    const st = students[selectedStudentIdx];
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    const curClsLabel = st.assigned ? `${st.assigned}반` : '미배정';
+    const pinKey = getStudentUniqueId(st, selectedStudentIdx);
+    const isPinned = !!pinnedStudents[pinKey];
+
+    const moveButtonsHtml = CLS
+      .filter(c => c !== st.assigned)
+      .map(c => `<button type="button" class="btn-move-cls" onclick="moveStudentToClass('${c}')">${c}반으로 옮기기</button>`)
+      .join('');
+
+    panel.classList.remove('hidden');
+    panel.innerHTML = `
+      <div class="selected-student-card">
+        <div class="sel-header">
+          ${st.curClass || '-'}반 ${st.num || '-'}번 <b>${st.name || '(이름 없음)'}</b> 선택 — 지금 ${curClsLabel}. 다른 반을 누르면 이동하며, 명단에서 다른 반 학생을 누르면 서로 맞바꿀 수 있습니다.
+        </div>
+        <div class="sel-meta-grid">
+          <div><span class="sel-meta-key">성별</span><span class="sel-meta-val">${st.gender || '-'}</span></div>
+          <div><span class="sel-meta-key">학업성취도</span><span class="sel-meta-val">${st.level || '-'}</span></div>
+          <div><span class="sel-meta-key">생활지도</span><span class="sel-meta-val">${st.behavior || '-'}</span></div>
+          <div><span class="sel-meta-key">특수교육</span><span class="sel-meta-val">${st.special || '-'}</span></div>
+          <div><span class="sel-meta-key">특이사항</span><span class="sel-meta-val">${st.info || '-'}</span></div>
+          <div><span class="sel-meta-key">보호자 번호</span><span class="sel-meta-val">${st.phone || '-'}</span></div>
+        </div>
+        <div class="sel-actions">
+          ${moveButtonsHtml}
+          <button type="button" class="btn-pin-cls ${isPinned ? 'pinned' : ''}" onclick="togglePinSelectedStudent()">${isPinned ? '📌 이 반 고정됨(해제)' : '📌 이 반에 고정'}</button>
+          <button type="button" class="btn-cancel-sel" onclick="cancelStudentSelection()">선택 취소</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderClassDetailRowsOnly() {
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    const curG = document.getElementById('currentGrade').value || '4';
+    if (!CLS.includes(selectedClassName)) selectedClassName = CLS[0];
+
+    const putBottom = document.getElementById('transferAtBottom').checked;
+    const list = getOrderedClassList(selectedClassName, putBottom);
+    const tbody = document.getElementById('classDetailBody');
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="12" style="padding:32px;color:#94a3b8;">배정된 학생이 없습니다.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(({ s, realIdx }, idx) => {
+      const isSel = selectedStudentIdx === realIdx;
+      const isPin = !!pinnedStudents[getStudentUniqueId(s, realIdx)];
+      return `
+        <tr class="student-row ${isSel ? 'selected-row' : ''}" onclick="selectStudentForAction(${realIdx})">
+          <td><b>${idx + 1}</b></td>
+          <td>${s.grade || curG}학년</td>
+          <td>${s.curClass}</td>
+          <td>${s.num}</td>
+          <td><b>${s.name}</b>${isPin ? '<span class="pin-badge">고정</span>' : ''}</td>
+          <td class="gender-${s.gender}">${s.gender}</td>
+          <td>${s.level || '-'}</td>
+          <td>${s.special ? `<span class="badge badge-special">${s.special}</span>` : '-'}</td>
+          <td>${isTransferOut(s) ? '<span class="badge badge-pink">전출예정</span>' : '-'}</td>
+          <td style="text-align:left;padding:4px 6px;" onclick="event.stopPropagation();">
+            <input class="left" value="${(s.behavior || '').replace(/"/g, '&quot;')}" placeholder="생활지도 입력" onchange="updateStudentFieldFromClass(${realIdx}, 'behavior', this.value)" />
+          </td>
+          <td style="text-align:left;padding:4px 6px;" onclick="event.stopPropagation();">
+            <input class="left" value="${(s.info || '').replace(/"/g, '&quot;')}" placeholder="특이사항 입력" onchange="updateStudentFieldFromClass(${realIdx}, 'info', this.value)" />
+          </td>
+          <td>${s.phone || '-'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderClassDetail() {
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    if (!CLS.includes(selectedClassName)) selectedClassName = CLS[0];
+    document.getElementById('classPills').innerHTML = CLS.map(c =>
+      `<button class="pill ${c === selectedClassName ? 'active' : ''}" onclick="selectedClassName='${c}';renderClassDetail();">${c}</button>`
+    ).join('');
+
+    renderSelectedStudentPanel();
+
+    const putBottom = document.getElementById('transferAtBottom').checked;
+    const list = getOrderedClassList(selectedClassName, putBottom);
+    const b = list.filter(({ s }) => s.gender === '남').length;
+    const g = list.filter(({ s }) => s.gender === '여').length;
+    const tr = list.filter(({ s }) => isTransferOut(s)).length;
+
+    document.getElementById('selectedClassStats').innerHTML = `
+      <div class="stat-box"><div class="label">[${selectedClassName}] 총 인원</div><div class="val">${list.length}명</div></div>
+      <div class="stat-box"><div class="label">남 / 여</div><div class="val">${b} / ${g}</div></div>
+      <div class="stat-box"><div class="label">전출예정</div><div class="val">${tr}명</div></div>
+    `;
+
+    renderClassDetailRowsOnly();
+  }
+
+  function updateStudentFieldFromClass(realIdx, field, val) {
+    if (!students[realIdx]) return;
+    students[realIdx][field] = String(val || '').trim();
+    saveToLocal();
+    renderMainTable();
+    renderDashboard();
+    renderSpecialTable();
+    if (selectedStudentIdx === realIdx) {
+      renderSelectedStudentPanel();
+    }
+    const label = field === 'behavior' ? '생활지도' : '특이사항';
+    showToast(`${students[realIdx].name} 학생의 ${label}가 저장되고 전체 현황판에 반영되었습니다.`);
+  }
+
+  function toggleOriginSortMode() {
+    if (sortOrderMode === 'origin') {
+      sortOrderMode = 'alpha';
+      showToast('이름 가나다순 보기로 전환했습니다.');
+    } else {
+      sortOrderMode = 'origin';
+      Object.keys(lockedClasses).forEach(k => { delete lockedClasses[k]; });
+      showToast('원적반 순서로 정렬해 표시합니다.');
+    }
+    updateOriginSortBtnLabel();
+    renderClassDetail();
+  }
+
+  function updateOriginSortBtnLabel() {
+    const btn = document.getElementById('originSortBtn');
+    if (!btn) return;
+    if (sortOrderMode === 'origin') {
+      btn.classList.add('active');
+      btn.textContent = '🔤 가나다순 보기';
+    } else {
+      btn.classList.remove('active');
+      btn.textContent = '🏫 원적반순 보기';
+    }
+  }
+
+  function sortAndRenumberCurrentClass() {
+    sortOrderMode = 'alpha';
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    CLS.forEach(cn => { lockedClasses[cn] = true; });
+    updateOriginSortBtnLabel();
+    renderClassDetail();
+    showToast('전체 진급반을 학생 이름 자모순(가나다순)으로 정렬하고 번호를 부여했습니다.');
+  }
+
+  function sanitizeSheetName(raw) {
+    return String(raw || '').replace(/[\/?*:\[\]]/g, '_').slice(0, 31);
+  }
+
+  function exportAllToExcel() {
+    if (students.length === 0) { alert('내보낼 학생 데이터가 없습니다.'); return; }
+    const CUR_CLASSES = parseInt(document.getElementById('currentClassCount').value, 10) || 1;
+    const CLS = getClassLabels(parseInt(document.getElementById('nextClassCount').value, 10) || 1);
+    const putBottom = document.getElementById('transferAtBottom').checked;
+    const yr = document.getElementById('schoolYear').value || '2027';
+    const nextG = document.getElementById('nextGrade').value || '5';
+    const nextGLabel = nextG === '중1' ? '중1' : `${nextG}학년`;
+    const curG = document.getElementById('currentGrade').value || '4';
+    const wb = XLSX.utils.book_new();
+
+    // 1. 전체 배정 결과 시트
+    const mainData = [['현재 학년', '원적반', '번호', '이름', '성별', '학급내 순위', '학업성취도', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정', '배정 진급반', '보호자 번호']];
+    students.forEach(s => mainData.push([
+      s.grade || curG,
+      s.curClass ? `${String(s.curClass).replace(/반$/, '')}반` : '',
+      s.num, s.name, s.gender, s.rank, s.level, s.special, s.behavior, s.info,
+      isTransferOut(s) ? 'O' : '',
+      s.assigned ? `${s.assigned}반` : '미배정',
+      s.phone
+    ]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mainData), sanitizeSheetName('전체배정결과'));
+
+    // 2. 원적반별 시트 (기존 학급별로 필터링하여 모음)
+    const originSet = new Set();
+    for (let c = 1; c <= CUR_CLASSES; c++) originSet.add(String(c));
+    students.forEach(s => {
+      const cleaned = String(s.curClass || '').trim().replace(/반$/, '');
+      if (cleaned) originSet.add(cleaned);
+    });
+    const sortedOrigins = Array.from(originSet).sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999) || String(a).localeCompare(String(b), 'ko'));
+
+    sortedOrigins.forEach(origCls => {
+      const list = students
+        .filter(s => String(s.curClass || '').trim().replace(/반$/, '') === origCls)
+        .sort((a, b) => (Number(a.num) || 999) - (Number(b.num) || 999) || String(a.name).localeCompare(String(b.name), 'ko'));
+      if (list.length === 0) return;
+      const rows = [['현재 학년', '원적반', '기존 번호', '이름', '성별', '학급내 순위', '학업성취도', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정', '배정 진급반', '보호자 번호']];
+      list.forEach(s => rows.push([
+        s.grade || curG,
+        `${origCls}반`,
+        s.num, s.name, s.gender, s.rank, s.level, s.special, s.behavior, s.info,
+        isTransferOut(s) ? '전출예정' : '',
+        s.assigned ? `${s.assigned}반` : '미배정',
+        s.phone
+      ]));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), sanitizeSheetName(`원적_${origCls}반`));
+    });
+
+    // 3. 진급반별 시트 (새 학급별로 필터링하여 모음)
+    CLS.forEach(cn => {
+      let list = students.filter(s => s.assigned === cn).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+      if (putBottom) list = list.filter(s => !isTransferOut(s)).concat(list.filter(isTransferOut));
+      const rows = [['배정 번호', '현재 학년', '원적반', '기존 번호', '이름', '성별', '학업성취도', '특수교육', '생활지도', '특이사항(질환·병명)', '전출예정', '보호자 번호']];
+      list.forEach((s, i) => rows.push([
+        i + 1,
+        s.grade || curG,
+        s.curClass ? `${String(s.curClass).replace(/반$/, '')}반` : '',
+        s.num, s.name, s.gender, s.level, s.special, s.behavior, s.info,
+        isTransferOut(s) ? '전출예정' : '',
+        s.phone
+      ]));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), sanitizeSheetName(`진급_${cn}반`));
+    });
+
+    XLSX.writeFile(wb, `민주쌤의_반편성_최종결과_${yr}학년도_${nextGLabel}.xlsx`);
+    showToast(putBottom ? '원적반별·진급반별 시트와 전출예정생 맨 뒤 배치를 반영해 엑셀을 다운로드했습니다.' : '원적반별·진급반별 시트로 엑셀을 다운로드했습니다.');
+  }
+
+  function renderAll() {
+    updateGradeSummaryHeader();
+    renderCriteria();
+    renderMainTable();
+    renderRulesTable();
+    renderDashboard();
+    renderSpecialTable();
+    renderClassDetail();
+  }
+
+  ['schoolYear', 'currentGrade', 'nextGrade', 'currentClassCount', 'nextClassCount'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => { saveToLocal(); renderAll(); });
+  });
+
+  function scrollToTopSmooth() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateScrollTopVisibility() {
+    const btn = document.getElementById('scrollTopBtn');
+    if (!btn) return;
+    if (window.scrollY > 240) {
+      btn.classList.add('show');
+    } else {
+      btn.classList.remove('show');
+    }
+  }
+
+  window.addEventListener('scroll', updateScrollTopVisibility, { passive: true });
+
+  loadFromLocal();
+  renderAll();
+  updateScrollTopVisibility();
+</script>
+</body>
+</html>
